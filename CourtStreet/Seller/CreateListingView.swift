@@ -1,0 +1,683 @@
+import SwiftUI
+import PhotosUI
+import UIKit
+
+struct CreateListingView: View {
+    @Environment(MarketStore.self) private var store
+    var editing: Listing? = nil
+    var onDone: (() -> Void)? = nil
+
+    @State private var draft = ListingDraft()
+    @State private var priceText = ""
+    @State private var photoItem: PhotosPickerItem?
+    @State private var showCamera = false
+    @State private var attemptedSubmit = false
+    @State private var shake = 0
+    @State private var result: ResultSheet?
+
+    @State private var suggestion: ListingSuggestion?
+    @State private var suggesting = false
+    @State private var suggestionDismissed = false
+    @State private var resetCount = 0
+    @FocusState private var focus: Field?
+
+    enum Field { case title, description, price, stock, sku }
+
+    struct ResultSheet: Identifiable {
+        let id = UUID()
+        let result: SubmissionResult
+    }
+
+    private var isBusiness: Bool { store.currentSellerKind == .business }
+    private var issues: [ValidationIssue] { ListingValidator.issues(for: draft) }
+    private var price: Double { draft.price ?? 0 }
+    private var fee: Double { (price * MarketStore.serviceFeeRate * 100).rounded() / 100 }
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Color.clear.frame(height: 0).id("top")
+                    if let reason = editing?.status.reason, editing?.status.isRejected == true {
+                        rejectionBanner(reason)
+                    }
+                    photoSection
+                    fieldsSection
+                    aiSection
+                    descriptionSection
+                    priceSection
+                    if isBusiness && editing == nil { desktopCard }
+                    checklist
+                }
+                .padding()
+                .animation(.smooth, value: suggestion)
+                .animation(.smooth, value: attemptedSubmit)
+            }
+            .onChange(of: resetCount) { _, _ in
+                withAnimation(.smooth) { proxy.scrollTo("top", anchor: .top) }
+            }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.screenBackground)
+            .navigationTitle(editing == nil ? "Sell an item" : "Edit listing")
+            .navigationBarTitleDisplayMode(editing == nil ? .large : .inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    StatusPill(text: store.currentSellerKind.title, color: .secondary)
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { focus = nil }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button(action: submit) {
+                    Text(editing == nil ? "Submit listing" : "Save & resubmit")
+                }
+                .buttonStyle(.primary)
+                .modifier(Shake(animatableData: CGFloat(shake)))
+                .padding(.horizontal)
+                .padding(.vertical, 10)
+                .background(.bar)
+            }
+            .sheet(item: $result) { sheet in
+                SubmissionResultView(result: sheet.result) {
+                    result = nil
+                    if case .blocked = sheet.result { return }
+                    if let onDone { onDone() } else { reset() }
+                } onViewListings: {
+                    result = nil
+                    if let onDone { onDone() } else { reset(); store.sellerTab = .listings }
+                }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
+            .fullScreenCover(isPresented: $showCamera) {
+                CameraPicker { image in
+                    draft.photo = image.jpegData(compressionQuality: 0.8)
+                }
+                .ignoresSafeArea()
+            }
+            .onChange(of: photoItem) { _, item in
+                guard let item else { return }
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self) {
+                        draft.photo = data
+                        draft.symbol = nil
+                    }
+                }
+            }
+            .onAppear {
+                loadEditing()
+                ListingAssistant.prewarm()
+            }
+            .sensoryFeedback(.error, trigger: shake)
+        }
+    }
+
+    // MARK: Sections
+
+    private func rejectionBanner(_ reason: String) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("An admin asked for changes").font(.subheadline.weight(.semibold))
+                Text(reason).font(.subheadline)
+            }
+        } icon: {
+            Image(systemName: "exclamationmark.bubble.fill").foregroundStyle(.red)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private var photoSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            label("Photos", required: true, issue: .photo)
+            HStack(spacing: 12) {
+                ZStack {
+                    if draft.photo != nil || draft.symbol != nil {
+                        ProductArt(photo: draft.photo, symbol: draft.symbol ?? draft.category?.symbol ?? "photo",
+                                   category: draft.category ?? .home)
+                            .overlay(alignment: .topTrailing) {
+                                Button {
+                                    draft.photo = nil
+                                    draft.symbol = nil
+                                    photoItem = nil
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .font(.title3)
+                                        .symbolRenderingMode(.palette)
+                                        .foregroundStyle(.white, .black.opacity(0.5))
+                                }
+                                .padding(6)
+                                .accessibilityLabel("Remove photo")
+                            }
+                            .transition(.scale.combined(with: .opacity))
+                    } else {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+                            .foregroundStyle(attemptedSubmit && issues.contains(.photo) ? Color.red : Color.secondary.opacity(0.5))
+                            .overlay {
+                                VStack(spacing: 6) {
+                                    Image(systemName: "camera.fill").font(.title2)
+                                    Text("Add a photo").font(.caption.weight(.semibold))
+                                }
+                                .foregroundStyle(.secondary)
+                            }
+                    }
+                }
+                .frame(width: 140, height: 140)
+                .animation(.spring(duration: 0.35), value: draft.photo)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button { showCamera = true } label: {
+                            Label("Take photo", systemImage: "camera")
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    PhotosPicker(selection: $photoItem, matching: .images) {
+                        Label("Choose from library", systemImage: "photo.on.rectangle")
+                    }
+                    .buttonStyle(.bordered)
+                    Button {
+                        useDemoPhoto()
+                    } label: {
+                        Label("Use demo photo", systemImage: "wand.and.stars")
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.footnote.weight(.semibold))
+                }
+                .controlSize(.small)
+            }
+        }
+        .card()
+    }
+
+    private var fieldsSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                label("Product title", required: true, issue: .title)
+                TextField("e.g. Canvas daypack", text: $draft.title)
+                    .focused($focus, equals: .title)
+                    .submitLabel(.next)
+                    .onSubmit { focus = .description }
+                    .fieldStyle(error: attemptedSubmit && issues.contains(.title))
+            }
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    label("Category", required: true, issue: .category)
+                    Menu {
+                        ForEach(Category.allCases) { c in
+                            Button { draft.category = c } label: { Label(c.title, systemImage: c.symbol) }
+                        }
+                    } label: {
+                        HStack {
+                            Text(draft.category?.title ?? "Choose")
+                                .foregroundStyle(draft.category == nil ? .secondary : .primary)
+                            Spacer()
+                            Image(systemName: "chevron.up.chevron.down").font(.caption)
+                        }
+                        .fieldStyle(error: attemptedSubmit && issues.contains(.category))
+                    }
+                    .tint(.primary)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    label("Condition", required: false)
+                    Menu {
+                        Picker("Condition", selection: $draft.condition) {
+                            ForEach(Condition.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                    } label: {
+                        HStack {
+                            Text(draft.condition.rawValue).foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.up.chevron.down").font(.caption)
+                        }
+                        .fieldStyle(error: false)
+                    }
+                    .tint(.primary)
+                }
+            }
+        }
+        .card()
+    }
+
+    private var aiReady: Bool { !draft.title.trimmingCharacters(in: .whitespaces).isEmpty && draft.category != nil }
+
+    @ViewBuilder
+    private var aiSection: some View {
+        if !suggestionDismissed {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("Listing assistant", systemImage: "sparkles")
+                        .font(.headline)
+                        .foregroundStyle(.purple)
+                    Spacer()
+                    ScopeBadge(scope: .v1)
+                }
+                if let suggestion {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(suggestion.description)
+                            .font(.subheadline)
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.purple.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Suggested price").font(.caption).foregroundStyle(.secondary)
+                                Text("\(suggestion.low.usdWhole) – \(suggestion.high.usdWhole)")
+                                    .font(.title3.weight(.bold))
+                            }
+                            Spacer()
+                            Text("Based on \(suggestion.comparableCount) similar items\n\(suggestion.source)")
+                                .font(.caption)
+                                .multilineTextAlignment(.trailing)
+                                .foregroundStyle(.secondary)
+                        }
+                        HStack(spacing: 8) {
+                            Button("Accept") { apply(suggestion, edit: false) }
+                                .buttonStyle(.borderedProminent)
+                                .tint(.purple)
+                            Button("Edit") { apply(suggestion, edit: true) }
+                                .buttonStyle(.bordered)
+                            Button("Ignore") {
+                                self.suggestion = nil
+                                suggestionDismissed = true
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.secondary)
+                        }
+                        .controlSize(.small)
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                } else {
+                    Text("Get a description draft and a price range from similar items on Court Street. You can accept, edit, or ignore both.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Button(action: requestSuggestion) {
+                        HStack(spacing: 8) {
+                            if suggesting {
+                                ProgressView()
+                                Text("Looking at similar items…")
+                            } else {
+                                Image(systemName: "sparkles")
+                                Text(aiReady ? "Suggest description & price" : "Add a title and category first")
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.purple)
+                    .disabled(!aiReady || suggesting)
+                }
+            }
+            .card()
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: [.purple.opacity(0.5), Color.brand.opacity(0.4)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
+            )
+        }
+    }
+
+    private var descriptionSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                label("Description", required: true, issue: .description)
+                if draft.aiAssisted {
+                    Spacer()
+                    StatusPill(text: "AI draft", color: .purple, symbol: "sparkles")
+                }
+            }
+            TextField("Material, size, wear, what's included…", text: $draft.details, axis: .vertical)
+                .lineLimit(4...8)
+                .focused($focus, equals: .description)
+                .fieldStyle(error: attemptedSubmit && issues.contains(.description))
+        }
+        .card()
+    }
+
+    private var priceSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    label("Price (USD)", required: true, issue: .price)
+                    TextField("$0.00", text: $priceText)
+                        .keyboardType(.decimalPad)
+                        .focused($focus, equals: .price)
+                        .fieldStyle(error: attemptedSubmit && issues.contains(.price))
+                        .onChange(of: priceText) { _, text in
+                            draft.price = Double(text.replacingOccurrences(of: "$", with: "").replacingOccurrences(of: ",", with: ""))
+                        }
+                }
+                if isBusiness {
+                    VStack(alignment: .leading, spacing: 6) {
+                        label("Stock", required: false)
+                        TextField("1", value: $draft.stock, format: .number)
+                            .keyboardType(.numberPad)
+                            .focused($focus, equals: .stock)
+                            .fieldStyle(error: false)
+                    }
+                    .frame(width: 90)
+                }
+            }
+            if isBusiness {
+                VStack(alignment: .leading, spacing: 6) {
+                    label("SKU (optional)", required: false)
+                    TextField("NLG-DP-SND", text: $draft.sku)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .focused($focus, equals: .sku)
+                        .fieldStyle(error: false)
+                }
+            }
+            if price > 0 {
+                VStack(spacing: 6) {
+                    feeRow("Item price", price.usd)
+                    feeRow("Service fee (\(Int(MarketStore.serviceFeeRate * 100))%)", "−\(fee.usd)")
+                    Divider()
+                    HStack {
+                        Text("You earn").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Text((price - fee).usd).font(.headline).foregroundStyle(Color.brand)
+                            .contentTransition(.numericText())
+                    }
+                }
+                .padding(12)
+                .background(Color.brand.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .transition(.opacity)
+            }
+        }
+        .card()
+        .animation(.smooth, value: price > 0)
+    }
+
+    private var desktopCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Prefer uploading on desktop?", systemImage: "desktopcomputer").font(.subheadline.weight(.semibold))
+            Text("Set up your catalog from a laptop with a CSV import, then manage stock from your phone.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Button("Email me a desktop upload link") {
+                store.showToast("Link sent to hello@northline.example", symbol: "envelope.fill")
+            }
+            .font(.footnote.weight(.semibold))
+        }
+        .card()
+    }
+
+    private var checklist: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Automatic approval check").font(.headline)
+                Spacer()
+                Text(issues.isEmpty ? "Ready" : "\(ValidationIssue.allCases.count - issues.count)/\(ValidationIssue.allCases.count)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(issues.isEmpty ? Color.brand : .secondary)
+                    .contentTransition(.numericText())
+            }
+            ForEach(ValidationIssue.allCases) { item in
+                let ok = !issues.contains(item)
+                Label {
+                    Text(item.checkTitle)
+                        .foregroundStyle(ok ? .primary : (attemptedSubmit ? Color.red : .secondary))
+                } icon: {
+                    Image(systemName: ok ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(ok ? Color.brand : (attemptedSubmit ? Color.red : .secondary))
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .font(.subheadline)
+            }
+            Text("Listings that pass every check go live immediately. Items that may break marketplace policy go to an admin first.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.top, 4)
+        }
+        .card()
+        .animation(.smooth, value: issues)
+    }
+
+    // MARK: Helpers
+
+    private func label(_ text: String, required: Bool, issue: ValidationIssue? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Text(text).font(.subheadline.weight(.semibold))
+                if required { Text("*").foregroundStyle(.red).accessibilityLabel("required") }
+            }
+            if attemptedSubmit, let issue, issues.contains(issue) {
+                Text(issue.rawValue)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+    }
+
+    private func feeRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value).monospacedDigit()
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+    }
+
+    private func requestSuggestion() {
+        guard let category = draft.category else { return }
+        focus = nil
+        suggesting = true
+        Task {
+            let s = await ListingAssistant.suggest(title: draft.title, category: category,
+                                                   condition: draft.condition, comparables: store.activeListings)
+            suggestion = s
+            suggesting = false
+        }
+    }
+
+    private func apply(_ s: ListingSuggestion, edit: Bool) {
+        draft.details = s.description
+        draft.aiAssisted = true
+        if draft.price == nil {
+            draft.price = s.midpoint
+            priceText = String(format: "%.2f", s.midpoint)
+        }
+        suggestion = nil
+        suggestionDismissed = true
+        if edit { focus = .description }
+        store.showToast(edit ? "Suggestion added. Edit it below" : "Suggestion applied", symbol: "sparkles")
+    }
+
+    @MainActor
+    private func useDemoPhoto() {
+        let category = draft.category ?? .bags
+        let renderer = ImageRenderer(content:
+            ProductArt(photo: nil, symbol: category.symbol, category: category, cornerRadius: 0)
+                .frame(width: 600, height: 600)
+        )
+        renderer.scale = 1
+        draft.photo = renderer.uiImage?.jpegData(compressionQuality: 0.85)
+        draft.symbol = nil
+    }
+
+    private func submit() {
+        focus = nil
+        attemptedSubmit = true
+        let outcome = store.submit(draft)
+        if case .blocked = outcome {
+            withAnimation(.default) { shake += 1 }
+        }
+        result = ResultSheet(result: outcome)
+    }
+
+    private func loadEditing() {
+        guard let editing, draft.editingID == nil else { return }
+        draft = ListingDraft(listing: editing)
+        priceText = String(format: "%.2f", editing.price)
+        suggestionDismissed = true
+    }
+
+    private func reset() {
+        draft = ListingDraft()
+        priceText = ""
+        photoItem = nil
+        attemptedSubmit = false
+        suggestion = nil
+        suggestionDismissed = false
+        resetCount += 1
+    }
+}
+
+private extension ValidationIssue {
+    var checkTitle: String {
+        switch self {
+        case .photo: "At least one photo"
+        case .title: "Product title"
+        case .category: "Category selected"
+        case .description: "Description"
+        case .price: "Price above $0"
+        }
+    }
+}
+
+private extension View {
+    func fieldStyle(error: Bool) -> some View {
+        padding(.horizontal, 12)
+            .padding(.vertical, 12)
+            .background(Color(UIColor.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(error ? Color.red : .clear, lineWidth: 1.5))
+    }
+}
+
+struct Shake: GeometryEffect {
+    var animatableData: CGFloat
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 8 * sin(animatableData * .pi * 4), y: 0))
+    }
+}
+
+struct SubmissionResultView: View {
+    let result: SubmissionResult
+    var onDismiss: () -> Void
+    var onViewListings: () -> Void
+    @State private var appeared = false
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Image(systemName: symbol)
+                .font(.system(size: 60))
+                .foregroundStyle(tint)
+                .symbolEffect(.bounce, value: appeared)
+                .padding(.top, 28)
+            Text(title)
+                .font(.system(.title2, design: .serif).weight(.bold))
+                .multilineTextAlignment(.center)
+            Text(message)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal)
+
+            if case .blocked(let issues) = result {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(issues) { issue in
+                        Label(issue.rawValue, systemImage: "xmark.circle.fill")
+                            .foregroundStyle(.red)
+                            .font(.subheadline)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .card()
+                .padding(.horizontal)
+            }
+
+            Spacer()
+            VStack(spacing: 10) {
+                switch result {
+                case .blocked:
+                    Button("Fix listing", action: onDismiss).buttonStyle(.primary)
+                case .published, .needsReview:
+                    Button("View my listings", action: onViewListings).buttonStyle(.primary)
+                    Button("List another item", action: onDismiss).buttonStyle(.secondary)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.bottom)
+        }
+        .sensoryFeedback(feedback, trigger: appeared)
+        .onAppear { appeared = true }
+    }
+
+    private var feedback: SensoryFeedback {
+        if case .blocked = result { return .error }
+        return .success
+    }
+
+    private var symbol: String {
+        switch result {
+        case .published: "checkmark.seal.fill"
+        case .needsReview: "hourglass.circle.fill"
+        case .blocked: "exclamationmark.octagon.fill"
+        }
+    }
+
+    private var tint: Color {
+        switch result {
+        case .published: .brand
+        case .needsReview: .orange
+        case .blocked: .red
+        }
+    }
+
+    private var title: String {
+        switch result {
+        case .published: "Approved automatically. You're live!"
+        case .needsReview: "Sent to an admin for review"
+        case .blocked: "Listing can't be published yet"
+        }
+    }
+
+    private var message: String {
+        switch result {
+        case .published(let l): "“\(l.title)” passed every required check and is now visible to buyers. No manual review was needed."
+        case .needsReview(_, let reason): "\(reason). An administrator will approve it or send it back with a reason."
+        case .blocked: "Fix the items below and submit again. Every listing needs a photo and a description."
+        }
+    }
+}
+
+/// Camera capture for devices that have one; the Simulator falls back to the photo library.
+struct CameraPicker: UIViewControllerRepresentable {
+    var onCapture: (UIImage) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: CameraPicker
+        init(_ parent: CameraPicker) { self.parent = parent }
+
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            if let image = info[.originalImage] as? UIImage { parent.onCapture(image) }
+            parent.dismiss()
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            parent.dismiss()
+        }
+    }
+}

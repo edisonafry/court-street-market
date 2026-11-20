@@ -1,0 +1,260 @@
+import SwiftUI
+
+struct OrdersView: View {
+    @Environment(MarketStore.self) private var store
+    @Namespace private var zoom
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if store.buyerOrders.isEmpty {
+                    ContentUnavailableView("No orders yet", systemImage: "shippingbox",
+                                           description: Text("Orders you place will show up here with tracking."))
+                } else {
+                    ScrollView {
+                        LazyVStack(spacing: 12) {
+                            ForEach(store.buyerOrders) { order in
+                                NavigationLink(value: OrderRoute(id: order.id)) {
+                                    OrderRow(order: order, subtitle: store.seller(order.sellerID)?.name ?? "")
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding()
+                    }
+                }
+            }
+            .background(Color.screenBackground)
+            .navigationTitle("Orders")
+            .marketDestinations(zoom)
+        }
+    }
+}
+
+struct OrderRow: View {
+    let order: Order
+    let subtitle: String
+
+    var body: some View {
+        HStack(spacing: 14) {
+            if let first = order.lines.first {
+                ProductArt(line: first, cornerRadius: 14)
+                    .frame(width: 70, height: 70)
+                    .overlay(alignment: .bottomTrailing) {
+                        if order.lines.count > 1 {
+                            Text("+\(order.lines.count - 1)")
+                                .font(.caption2.weight(.bold))
+                                .padding(4)
+                                .background(.thinMaterial, in: Capsule())
+                                .padding(4)
+                        }
+                    }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("#\(order.number)").font(.subheadline.weight(.semibold).monospaced())
+                    Spacer()
+                    StatusPill(text: order.status.shortTitle, color: order.status.color)
+                }
+                Text(order.lines.first?.title ?? "").font(.subheadline).lineLimit(1)
+                HStack {
+                    Text("\(subtitle) · \(order.placedAt.shortDate)")
+                    Spacer()
+                    Text(order.total.usd).fontWeight(.semibold).foregroundStyle(.primary)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .card(padding: 12)
+    }
+}
+
+/// Shipping progress, the carrier link, and the post-delivery rating loop.
+struct OrderDetailView: View {
+    @Environment(MarketStore.self) private var store
+    let orderID: UUID
+
+    @State private var stars = 0
+    @State private var comment = ""
+
+    var body: some View {
+        if let order = store.order(orderID) {
+            ScrollView {
+                VStack(spacing: 16) {
+                    trackingCard(order)
+                    if order.status == .delivered { reviewCard(order) }
+                    itemsCard(order)
+                    detailsCard(order)
+                    demoControls(order)
+                }
+                .padding()
+                .animation(.smooth, value: order.status)
+            }
+            .background(Color.screenBackground)
+            .navigationTitle("Order #\(order.number)")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func trackingCard(_ order: Order) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(order.status.title).font(.title3.weight(.bold))
+                    Text(statusLine(order)).font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: order.status.symbol)
+                    .font(.title)
+                    .foregroundStyle(order.status.color)
+                    .symbolEffect(.bounce, value: order.status)
+            }
+
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(OrderStatus.allCases) { step in
+                    let done = step <= order.status
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(spacing: 0) {
+                            Circle()
+                                .fill(done ? Color.brand : Color.primary.opacity(0.15))
+                                .frame(width: 18, height: 18)
+                                .overlay {
+                                    if done {
+                                        Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(.white)
+                                    }
+                                }
+                            if step != .delivered {
+                                Rectangle()
+                                    .fill(step < order.status ? Color.brand : Color.primary.opacity(0.15))
+                                    .frame(width: 3, height: 30)
+                            }
+                        }
+                        Text(step.title)
+                            .font(.subheadline.weight(done ? .semibold : .regular))
+                            .foregroundStyle(done ? .primary : .secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityValue(done ? "Complete" : "Not yet")
+                }
+            }
+
+            if let carrier = order.carrier, let tracking = order.trackingNumber {
+                Divider()
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(carrier.rawValue).font(.subheadline.weight(.semibold))
+                        Text(tracking).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
+                    Spacer()
+                    if let url = carrier.trackingURL(tracking) {
+                        Link(destination: url) {
+                            Label("Carrier site", systemImage: "arrow.up.right.square")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                    }
+                }
+            }
+        }
+        .card()
+    }
+
+    private func statusLine(_ order: Order) -> String {
+        switch order.status {
+        case .placed: "Waiting for the seller to ship"
+        case .shipped: "On its way · Arrives in 2–3 days"
+        case .outForDelivery: "Arriving today"
+        case .delivered: "Delivered to \(order.address.split(separator: "\n").dropFirst().first ?? "your address")"
+        }
+    }
+
+    @ViewBuilder
+    private func reviewCard(_ order: Order) -> some View {
+        let sellerName = store.seller(order.sellerID)?.name ?? "the seller"
+        VStack(alignment: .leading, spacing: 12) {
+            if let review = order.review {
+                Label("Thanks for rating \(sellerName)!", systemImage: "heart.fill")
+                    .font(.headline)
+                    .foregroundStyle(Color.brand)
+                starRow(value: review.stars, interactive: false)
+                if !review.comment.isEmpty { Text("“\(review.comment)”").font(.subheadline).italic() }
+            } else {
+                Text("How was your experience with \(sellerName)?").font(.headline)
+                starRow(value: stars, interactive: true)
+                TextField("Add a comment (optional)", text: $comment, axis: .vertical)
+                    .lineLimit(2...4)
+                    .textFieldStyle(.roundedBorder)
+                Button("Submit rating") {
+                    store.submitReview(orderID: order.id, stars: stars, comment: comment)
+                    store.showToast("Rating submitted", symbol: "star.fill")
+                }
+                .buttonStyle(.primary)
+                .disabled(stars == 0)
+            }
+        }
+        .card()
+        .transition(.scale(scale: 0.95).combined(with: .opacity))
+    }
+
+    private func starRow(value: Int, interactive: Bool) -> some View {
+        HStack(spacing: 8) {
+            ForEach(1...5, id: \.self) { i in
+                Image(systemName: i <= value ? "star.fill" : "star")
+                    .font(.title2)
+                    .foregroundStyle(.orange)
+                    .symbolEffect(.bounce, value: value == i)
+                    .onTapGesture { if interactive { stars = i } }
+                    .accessibilityLabel("\(i) star\(i == 1 ? "" : "s")")
+                    .accessibilityAddTraits(interactive ? .isButton : [])
+            }
+        }
+        .sensoryFeedback(.selection, trigger: stars)
+    }
+
+    private func itemsCard(_ order: Order) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Items").font(.headline)
+            ForEach(order.lines) { line in
+                HStack(spacing: 12) {
+                    ProductArt(line: line).frame(width: 54, height: 54)
+                    VStack(alignment: .leading) {
+                        Text(line.title).font(.subheadline.weight(.semibold))
+                        Text("Qty \(line.quantity)").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text(line.total.usd).font(.subheadline)
+                }
+            }
+            Divider()
+            HStack { Text("Shipping"); Spacer(); Text(order.shipping.usd) }.font(.subheadline)
+            HStack { Text("Total").font(.headline); Spacer(); Text(order.total.usd).font(.headline) }
+        }
+        .card()
+    }
+
+    private func detailsCard(_ order: Order) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(order.payment.rawValue, systemImage: order.payment.symbol)
+            Label(order.address.replacingOccurrences(of: "\n", with: ", "), systemImage: "mappin.and.ellipse")
+            Label("Placed \(order.placedAt.formatted(date: .abbreviated, time: .shortened))", systemImage: "calendar")
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    @ViewBuilder
+    private func demoControls(_ order: Order) -> some View {
+        if let next = order.status.next {
+            Button {
+                store.advance(order.id)
+            } label: {
+                Label("Demo: move to “\(next.title)”", systemImage: "forward.fill")
+                    .font(.footnote.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        }
+    }
+}

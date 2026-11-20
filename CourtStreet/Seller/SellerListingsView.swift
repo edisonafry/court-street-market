@@ -1,0 +1,334 @@
+import SwiftUI
+
+struct SellerListingsView: View {
+    @Environment(MarketStore.self) private var store
+    @State private var filter: Filter = .all
+    @State private var editing: Listing?
+    @State private var confirmDelete: Listing?
+
+    enum Filter: String, CaseIterable, Identifiable {
+        case all = "All", active = "Active", review = "In review", changes = "Needs changes", inactive = "Inactive"
+        var id: Self { self }
+
+        func matches(_ status: ListingStatus) -> Bool {
+            switch self {
+            case .all: true
+            case .active: status == .active
+            case .review: status.isPending
+            case .changes: status.isRejected
+            case .inactive: status == .inactive
+            }
+        }
+    }
+
+    private var items: [Listing] { store.myListings.filter { filter.matches($0.status) } }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 14) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(Filter.allCases) { f in
+                                let count = store.myListings.filter { f.matches($0.status) }.count
+                                ChipButton(title: "\(f.rawValue) \(count)", selected: filter == f) { filter = f }
+                            }
+                        }
+                    }
+                    if items.isEmpty {
+                        ContentUnavailableView("Nothing here", systemImage: "tray",
+                                               description: Text("No listings match this filter."))
+                            .padding(.top, 40)
+                    }
+                    ForEach(items) { listing in
+                        SellerListingCard(listing: listing, onEdit: { editing = listing }, onDelete: { confirmDelete = listing })
+                    }
+                }
+                .padding()
+                .animation(.smooth, value: items.map(\.id))
+            }
+            .background(Color.screenBackground)
+            .navigationTitle("My listings")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        store.sellerTab = .sell
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("Create a listing")
+                }
+            }
+            .sheet(item: $editing) { listing in
+                CreateListingView(editing: listing, onDone: { editing = nil })
+            }
+            .confirmationDialog("Delete this listing?", isPresented: Binding(
+                get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }
+            ), titleVisibility: .visible, presenting: confirmDelete) { listing in
+                Button("Delete “\(listing.title)”", role: .destructive) {
+                    withAnimation { store.deleteListing(listing.id) }
+                    store.showToast("Listing deleted", symbol: "trash.fill")
+                }
+            } message: { _ in
+                Text("Buyers will no longer see it. This can't be undone.")
+            }
+        }
+    }
+}
+
+private struct SellerListingCard: View {
+    @Environment(MarketStore.self) private var store
+    let listing: Listing
+    var onEdit: () -> Void
+    var onDelete: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                ProductArt(listing: listing, cornerRadius: 12)
+                    .frame(width: 74, height: 74)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .top) {
+                        Text(listing.title).font(.headline).lineLimit(2)
+                        Spacer()
+                        StatusPill(text: listing.status.title, color: listing.status.color)
+                    }
+                    Text(listing.price.usd).font(.subheadline.weight(.semibold))
+                    HStack(spacing: 10) {
+                        if store.currentSellerKind == .business {
+                            Label("\(listing.stock) left", systemImage: "shippingbox")
+                                .foregroundStyle(listing.stock <= 2 ? .orange : .secondary)
+                        }
+                        if let sku = listing.sku, store.currentSellerKind == .business {
+                            Text(sku).monospaced()
+                        }
+                        if listing.aiAssisted {
+                            Label("AI", systemImage: "sparkles").foregroundStyle(.purple)
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+            }
+
+            if let reason = listing.status.reason {
+                Label(reason, systemImage: listing.status.isRejected ? "exclamationmark.bubble.fill" : "hourglass")
+                    .font(.footnote)
+                    .foregroundStyle(listing.status.isRejected ? .red : .orange)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(listing.status.color.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+
+            HStack(spacing: 8) {
+                Button(listing.status.isRejected ? "Fix & resubmit" : "Edit", action: onEdit)
+                    .buttonStyle(.bordered)
+                    .tint(listing.status.isRejected ? .red : .brand)
+                if store.currentSellerKind == .business && listing.status == .active {
+                    Stepper("Stock", value: Binding(
+                        get: { listing.stock },
+                        set: { var l = listing; l.stock = max(0, $0); store.updateListing(l) }
+                    ), in: 0...999)
+                    .labelsHidden()
+                    .accessibilityLabel("Stock for \(listing.title)")
+                }
+                Spacer()
+                Menu {
+                    if listing.status == .active {
+                        Button("Deactivate", systemImage: "pause.circle") { store.setActive(false, listingID: listing.id) }
+                    } else if listing.status == .inactive {
+                        Button("Reactivate", systemImage: "play.circle") { store.setActive(true, listingID: listing.id) }
+                    }
+                    Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+                } label: {
+                    Image(systemName: "ellipsis.circle").font(.title3)
+                }
+                .accessibilityLabel("More actions for \(listing.title)")
+            }
+            .controlSize(.small)
+        }
+        .card(padding: 12)
+    }
+}
+
+struct SellerOrdersView: View {
+    @Environment(MarketStore.self) private var store
+    @State private var segment: OrderStatusFilter = .toShip
+
+    enum OrderStatusFilter: String, CaseIterable, Identifiable {
+        case toShip = "To ship", inTransit = "In transit", delivered = "Delivered"
+        var id: Self { self }
+        func matches(_ s: OrderStatus) -> Bool {
+            switch self {
+            case .toShip: s == .placed
+            case .inTransit: s == .shipped || s == .outForDelivery
+            case .delivered: s == .delivered
+            }
+        }
+    }
+
+    var body: some View {
+        let items = store.mySales.filter { segment.matches($0.status) }
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 12) {
+                    Picker("Status", selection: $segment) {
+                        ForEach(OrderStatusFilter.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+
+                    if items.isEmpty {
+                        ContentUnavailableView("All clear", systemImage: "checkmark.circle",
+                                               description: Text("No orders in this status."))
+                            .padding(.top, 40)
+                    }
+                    ForEach(items) { order in
+                        NavigationLink(value: OrderRoute(id: order.id)) {
+                            OrderRow(order: order, subtitle: order.buyerName)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding()
+                .animation(.smooth, value: items.map(\.id))
+            }
+            .background(Color.screenBackground)
+            .navigationTitle("Orders")
+            .navigationDestination(for: OrderRoute.self) { SellerOrderDetailView(orderID: $0.id) }
+        }
+    }
+}
+
+struct SellerOrderDetailView: View {
+    @Environment(MarketStore.self) private var store
+    let orderID: UUID
+
+    @State private var method: ShipMethod = .label
+    @State private var carrier: Carrier = .usps
+    @State private var tracking = ""
+
+    enum ShipMethod: String, CaseIterable, Identifiable {
+        case label = "Buy a label", own = "Enter tracking"
+        var id: Self { self }
+    }
+
+    var body: some View {
+        if let order = store.order(orderID) {
+            ScrollView {
+                VStack(spacing: 16) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(order.buyerName).font(.title3.weight(.bold))
+                            Text(order.address.replacingOccurrences(of: "\n", with: ", "))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        StatusPill(text: order.status.shortTitle, color: order.status.color)
+                    }
+                    .card()
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(order.lines) { line in
+                            HStack(spacing: 12) {
+                                ProductArt(line: line).frame(width: 50, height: 50)
+                                VStack(alignment: .leading) {
+                                    Text(line.title).font(.subheadline.weight(.semibold))
+                                    Text("Qty \(line.quantity)").font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(line.total.usd)
+                            }
+                        }
+                        Divider()
+                        payoutRow("Item subtotal", order.subtotal.usd)
+                        payoutRow("Service fee (\(Int(MarketStore.serviceFeeRate * 100))%)", "−\(order.serviceFee.usd)")
+                        HStack {
+                            Text("Your payout").font(.headline)
+                            Spacer()
+                            Text(order.payout.usd).font(.headline).foregroundStyle(Color.brand)
+                        }
+                    }
+                    .card()
+
+                    if order.status == .placed {
+                        shippingForm(order)
+                    } else if let c = order.carrier, let t = order.trackingNumber {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label(order.status == .delivered ? "Delivered to buyer" : "Shipped with \(c.rawValue)",
+                                  systemImage: order.status == .delivered ? "checkmark.seal.fill" : "shippingbox.fill")
+                                .font(.headline)
+                                .foregroundStyle(order.status == .delivered ? Color.brand : .blue)
+                            Text(t).font(.subheadline.monospaced()).textSelection(.enabled)
+                            if order.labelPurchased {
+                                Text("Label purchased through Court Street").font(.caption).foregroundStyle(.secondary)
+                            }
+                            if let next = order.status.next {
+                                Button {
+                                    store.advance(order.id)
+                                } label: {
+                                    Label("Demo: mark “\(next.title)”", systemImage: "forward.fill").font(.footnote.weight(.semibold))
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                                .padding(.top, 4)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .card()
+                    }
+                }
+                .padding()
+                .animation(.smooth, value: order.status)
+            }
+            .background(Color.screenBackground)
+            .navigationTitle("Order #\(order.number)")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func payoutRow(_ title: String, _ value: String) -> some View {
+        HStack { Text(title); Spacer(); Text(value).monospacedDigit() }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+    }
+
+    private func shippingForm(_ order: Order) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Ship this order").font(.headline)
+            Picker("Method", selection: $method) {
+                ForEach(ShipMethod.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+
+            Picker("Carrier", selection: $carrier) {
+                ForEach(Carrier.allCases) { c in
+                    Text(method == .label ? "\(c.rawValue) · \(c.labelRate.usd)" : c.rawValue).tag(c)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+
+            if method == .own {
+                TextField("Tracking number", text: $tracking)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .textFieldStyle(.roundedBorder)
+                    .font(.body.monospaced())
+            }
+
+            Button {
+                store.ship(order.id, carrier: carrier,
+                           trackingNumber: method == .own ? tracking.trimmingCharacters(in: .whitespaces) : nil,
+                           buyLabel: method == .label)
+                store.showToast(method == .label ? "Label purchased. Print it from your email" : "Tracking added. Buyer notified",
+                                symbol: "shippingbox.fill")
+            } label: {
+                Text(method == .label ? "Buy & print label · \(carrier.labelRate.usd)" : "Mark as shipped")
+            }
+            .buttonStyle(.primary)
+            .disabled(method == .own && tracking.trimmingCharacters(in: .whitespaces).count < 8)
+        }
+        .card()
+    }
+}
