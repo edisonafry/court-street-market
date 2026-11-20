@@ -1,67 +1,331 @@
 # Court Street Market
 
-A local marketplace app connecting buyers and sellers around Athens, Ohio. This is the interactive iOS prototype for **AIS 2200 Systems Analysis & Design, Team 3** (Ohio University, Fall 2026), built for the PA4 final demonstration.
-
-**Team 3:** Gabriel Boyden · Milan Djukic · Edison Fry · Owen Orille · Max Russ · Owen Sahr
+A local marketplace app connecting buyers and sellers around Athens, Ohio. This repo holds the interactive iOS prototype for the **AIS 2200 Systems Analysis & Design** Marketplace App project (Ohio University, Fall 2026), built by **Team 3** for the PA4 final demonstration.
 
 <p>
-  <img src="Design/screenshots/02-buyer-home.png" width="200" alt="Buyer home">
-  <img src="Design/screenshots/07-seller-create-listing.png" width="200" alt="Seller create listing">
-  <img src="Design/screenshots/10-admin-approvals-dark.png" width="200" alt="Admin approvals (dark mode)">
+  <img src="Design/screenshots/01-welcome.png" width="160" alt="Welcome and sign-in">
+  <img src="Design/screenshots/02-buyer-home.png" width="160" alt="Buyer home">
+  <img src="Design/screenshots/07-seller-create-listing.png" width="160" alt="Seller create listing">
+  <img src="Design/screenshots/10-admin-approvals-dark.png" width="160" alt="Admin approvals (dark mode)">
 </p>
 
-## Running the app
+## Contents
 
-Requires a Mac with **Xcode 26 or later** (built with Xcode 27.2). The app targets iOS 18 and later.
+1. [Quick start](#quick-start)
+2. [People](#people)
+3. [Project background](#project-background)
+4. [Timeline](#timeline)
+5. [User roles](#user-roles)
+6. [Requirements and how the app meets them](#requirements-and-how-the-app-meets-them)
+7. [Non-functional requirements](#non-functional-requirements)
+8. [Version 1 scope and deferred features](#version-1-scope-and-deferred-features)
+9. [Process models](#process-models)
+10. [Design decisions](#design-decisions)
+11. [Feedback received and changes made](#feedback-received-and-changes-made)
+12. [Open questions](#open-questions)
+13. [Placeholder values](#placeholder-values)
+14. [Data model](#data-model)
+15. [PA4 demo walkthrough](#pa4-demo-walkthrough)
+16. [Demo shortcuts](#demo-shortcuts)
+17. [Technical notes](#technical-notes)
+18. [Known limitations](#known-limitations)
+19. [Project layout](#project-layout)
+20. [Source documents](#source-documents)
+
+---
+
+## Quick start
+
+Requires a Mac with **Xcode 26 or later** (built and tested with Xcode 27.2). The app targets iOS 18 and later.
 
 1. Open `CourtStreet.xcodeproj` in Xcode.
-2. Choose an iPhone simulator (for example **iPhone 18 Pro**) from the device menu at the top.
+2. Choose an iPhone simulator (tested on **iPhone 18 Pro**) from the device menu at the top.
 3. Press **⌘R**.
 
 On the welcome screen, tap **Buyer**, **Seller**, or **Admin** to jump into that role. The **Account** tab has a role switcher, so you can move between roles without signing out.
 
-Everything runs on built-in sample data, and the data resets every time the app relaunches. There is no backend, and no real payments or shipments are made.
+Everything runs on built-in sample data, and the data resets every time the app relaunches. There is no backend, and no real payments, shipping labels, or emails are sent.
 
-## What it covers
+---
 
-The app follows the Version 1 requirements from the team's PA1–PA3 work.
+## People
 
-**Buyer**
-- Home feed with featured collections, categories, and top local sellers
-- Search with category, price, condition, and stock filters
-- Product pages, cart, and one checkout across sellers (card, Apple Pay, PayPal), with no buyer fees
-- Order tracking with carrier links, then a star rating after delivery
+| Who | Role |
+|---|---|
+| **Team 3:** Gabriel Boyden, Milan Djukic, Edison Fry, Owen Orille, Max Russ, Owen Sahr | Analysis & Design team; built this prototype |
+| **Professor Scavo** | AIS 2200 instructor; grades each project activity and gives written feedback |
+| **Highland Software stakeholders** | The client in the course case. In the Discovery Session, stakeholder Dan asked for listing assistance. One PA3 slide spells the company "Hyland"; the memo and archive use "Highland". |
+| **Industry mentor** | Course mentor whose schedule moved the PA3 presentations to November 17 |
 
-**Seller**
-- Dashboard with sales, orders, payout, and a "needs your attention" list
-- Listing from a photo, with **AI listing help**: a description draft and a price range from similar items, which the seller can accept, edit, or ignore
-- Automatic approval: complete listings go live right away, listings missing a photo or description are blocked, and possible policy violations go to an admin
-- The service fee is shown before listing and on every order
-- Small-business extras: stock, SKUs, and a storefront logo
-- Shipping with a purchased label or the seller's own tracking number
+Questions about grading, deadlines, or the assignment go to Professor Scavo through Canvas, Microsoft Teams, or email.
 
-**Administrator**
-- Marketplace overview built from actual results (sales, commission, top categories, top sellers)
-- An exception queue for flagged listings and seller applications; every rejection requires a reason
-- Account search, suspend, and deactivate
+---
 
-The **Account → Version 1 scope** screen shows every feature with its status: Version 1, deferred to Version 2, or pending stakeholder confirmation. AI business summaries for admins are deferred to Version 2.
+## Project background
 
-## Placeholders to confirm
+**The client:** Highland Software runs an existing online marketplace.
 
-These values are stand-ins until stakeholders confirm them:
+**The problem:** The app looks outdated, and financial performance and user engagement are declining. Navigation is confusing, and vendor onboarding and item approvals are done by hand, which creates bottlenecks.
 
-- **Service fee:** 8% (`MarketStore.serviceFeeRate`)
-- **Prohibited-item terms** used by the policy check (`ListingValidator.prohibitedTerms`)
-- **Logo:** the "CS" mark in `Design/` is a placeholder
+**The goal:** Modernize the marketplace so it feels more intuitive, automated, and responsive. That means one payment process, shipping tracking, and analytics, so the app is easier for sellers, better for buyers, and brings growth back to the platform.
 
-## AI listing help
+**Court Street Market** is Team 3's name for the redesigned app. The branding is local to Athens and Ohio University: Court Street is uptown Athens's brick main street, and the colors are OU green.
 
-Suggestions use Apple's on-device language model when the device supports Apple Intelligence. Otherwise, or if the model takes longer than 7 seconds, the app uses a written template instead. The price range always comes from comparable listings in the sample data.
+---
 
-## Demo shortcuts (Debug builds)
+## Timeline
 
-Launch arguments jump straight to a screen, which is handy for rehearsing or taking screenshots:
+| Stage | Date | Deliverable | Status |
+|---|---|---|---|
+| PA1 · Discovery | October 6, 2026 | Requirements memo (70 pts) | Submitted. Scored 64/70. |
+| PA2 · Requirements & processes | October 13, 2026 | PowerPoint presentation (150 pts) | Submitted 2:25 PM. No grade posted at the time of writing. |
+| PA3 · Design checkpoint | November 17, 2026 | Design review deck, 3–5 screens (100 pts) | Submitted 2:22 PM. No grade posted at the time of writing. |
+| Prototype | November 19–20, 2026 | This SwiftUI app | Built and tested in the iOS Simulator. |
+| **PA4 · Final demonstration** | **December 1, 2026** | Upload due 2:00 PM. Team 3 presents at **2:50 PM** on Microsoft Teams (200 pts). | Upcoming |
+
+**PA4 format:** a 25-minute slot, with a 12–15 minute presentation followed by Q&A. Upload a PDF or PowerPoint. Every team member presents.
+
+---
+
+## User roles
+
+| Role | What they need |
+|---|---|
+| **Buyer** | A clean, easy interface; one checkout; reliable shipping tracking; a way to leave feedback for sellers |
+| **Individual seller** | A fast, phone-first way to list: take a photo and post it in a few taps, with no complicated settings |
+| **Small-business seller** | Everything individual sellers get, plus catalog management, inventory tracking, and storefront branding |
+| **Administrator** | Automated vendor onboarding and item approvals, account governance, and a marketplace dashboard |
+
+---
+
+## Requirements and how the app meets them
+
+The requirements come from the PA1 memo. The status column shows how the prototype handles each one: **Built** works in the app; **Simulated** looks real in the demo but uses no real service; **Partial** covers part of the requirement; **Not built** is missing.
+
+### All users
+
+| Requirement | Status | Where in the app |
+|---|---|---|
+| **Registration:** sign up as a buyer, individual seller, or small-business seller with email and password, no username, no admin approval. Show an error naming each missing or invalid field. | Built | Welcome → **Create account** |
+| **Authentication:** log in, log out, reset a forgotten password by email. MFA for roles still to be confirmed. | Partial | Sign-in checks the email and password format, but there are no real accounts. "Forgot password?" shows a confirmation without sending an email. MFA is labeled *Pending stakeholder* in Account → Security. |
+| **Account management:** view and edit your own profile and settings, and no one else's. | Partial | Account shows the profile; appearance, seller type, and logo can be changed. Editing name and email isn't built. |
+| **Device support:** every V1 function works on phone, tablet, and desktop browsers. | Partial | The prototype is a native iOS app, not a website. It runs on iPhone and iPad (the iPad layout is untested). See [Technical notes](#technical-notes). |
+| **Display mode:** switch between light and dark mode, and remember the choice. | Built | Account → Display → Appearance |
+
+### Individual sellers
+
+| Requirement | Status | Where in the app |
+|---|---|---|
+| **Listing creation:** create a listing from your phone by taking or choosing a photo. | Built | Seller → **Sell**: Take photo, Choose from library, or Use demo photo |
+| **Mandatory fields:** block publishing if there's no photo or no description. | Built | Submitting shows exactly what's missing. Title, category, and price are also required. |
+| **Automatic approval:** approve a listing automatically once every mandatory field passes, with no manual review. | Built | Valid listings go live instantly ("Approved automatically. You're live!"). Listings that may break policy go to an admin instead; see [Placeholder values](#placeholder-values). |
+| **AI listing assistance:** suggest a description and a price range from similar items; the seller can accept, edit, or ignore both. | Built | Sell → **Listing assistant**. Accepted text gets an "AI draft" badge, and listings made with it show an "AI" tag. |
+| **Listing management:** edit, deactivate, and delete your own listings, and see each one's status. | Built | Seller → **Listings**, filtered by Active, In review, Needs changes, and Inactive |
+| **Fee transparency:** see the service fee as a percentage of sales, before and after an item sells. | Built | Before: the "You earn" box on the Sell form. After: the payout breakdown on each order. |
+| **Shipping:** buy and print a label from USPS, UPS, or FedEx, or enter your own tracking number, and see when the item is delivered. | Simulated | Seller → **Orders** → an order. Labels aren't really purchased. |
+
+### Small-business sellers (includes everything above)
+
+| Requirement | Status | Where in the app |
+|---|---|---|
+| **Catalog management:** manage many items, with setup from a laptop and daily upkeep from a phone. | Partial | Many items and phone upkeep are built. Laptop setup is represented by an "Email me a desktop upload link" button. |
+| **Inventory tracking:** record each item's quantity, update it after each sale, and show how many remain. | Built | Stock field and stepper on Listings. Checkout reduces stock, and the dashboard flags low stock. |
+| **Storefront branding:** upload a logo shown on your storefront. | Built | Account → Selling → **Storefront logo** |
+
+### Buyers
+
+| Requirement | Status | Where in the app |
+|---|---|---|
+| **Search and browse:** search items from any vendor and get results quickly. | Built | Home and **Search**, with filters for category, price, condition, and stock, plus sorting |
+| **Checkout:** one checkout with credit card, Apple Pay, or PayPal, and no buyer fee. | Simulated | Cart → **Checkout**. Orders split per seller automatically. No real payment is taken. |
+| **Order history:** view past orders. | Built | Buyer → **Orders** |
+| **Shipping tracking:** see each order's shipping progress, with a link to the carrier's site. | Built | Orders → an order. Links open the real USPS, UPS, or FedEx tracking page (sample tracking numbers won't match a real package). |
+| **Ratings and feedback:** leave a star rating and comment for a seller after a purchase. | Built | Appears on delivered orders |
+
+### Administrators
+
+| Requirement | Status | Where in the app |
+|---|---|---|
+| **Vendor onboarding:** approve new vendor applications automatically when all fields are valid. | Built | Valid applications are counted as auto-onboarded on the Overview. Applications that fail a check land in Approvals → **Sellers**. |
+| **Account governance:** search, review, suspend, and deactivate accounts. | Built | Admin → **Accounts**: swipe or long-press an account |
+| **Marketplace dashboard:** revenue, top sellers, top products by trend and category, and vendor performance in one place. | Built | Admin → **Overview** (weekly sales, commission, top categories, top sellers) |
+| **Mobile access:** use the dashboard and account review from a phone. | Built | The whole admin role runs on iPhone |
+
+---
+
+## Non-functional requirements
+
+| Requirement | How the prototype addresses it |
+|---|---|
+| **Usability:** a simpler, modern interface with no unnecessary steps | Bottom tab bar, full-width buttons, one-screen checkout, and a five-step buyer flow |
+| **Performance:** fast pages and search, especially on phones | All data is local, so screens and search respond instantly. The app runs at up to 120 Hz on ProMotion iPhones. PA2 proposed a 3-second search target; PA3 dropped the number on instructor feedback. |
+| **Security:** users only see and change what they're allowed to | Each role sees only its own screens. Real security needs a backend and isn't part of the prototype. |
+| **Accessibility:** usable by people with different needs | VoiceOver labels on custom controls, the system's adjustable text sizes, adjustable quantity steppers, and color plus text for every status |
+| **Device compatibility:** works on any device | iPhone and iPad; see [Known limitations](#known-limitations) |
+| **Reliability:** errors don't create duplicate orders or charges (PA2) | The Place order button locks while payment processes, so a double tap can't place two orders |
+| **Scalability:** supports growth and new features | Code is split by role and feature, and the data layer is one shared store that a real backend could replace |
+
+---
+
+## Version 1 scope and deferred features
+
+**In Version 1:** accounts, listings, checkout, inventory, shipping, ratings, and administration.
+
+**Deferred to later versions:** storefront customization beyond the logo (colors, fonts, images), seller analytics, AI-generated sales summaries, fraud and bot detection, recurring purchases and subscriptions, and multi-language support. Notifications and recommended items were discussed but not committed to for Version 1.
+
+**AI decision:** AI listing help (description and price suggestions) is in Version 1, and advanced AI business summaries are deferred. The admin Overview shows this on screen: it reports actual results, with a card marking the AI summary as *Deferred · V2*. This answers the PA1 feedback that the AI's Version 1 status was unclear.
+
+The in-app **Account → Version 1 scope** screen lists every feature with a *Version 1*, *Deferred · V2*, or *Pending stakeholder* badge.
+
+---
+
+## Process models
+
+### Seller onboarding and listing (PA2)
+
+| Step | Who | What happens |
+|---|---|---|
+| 1 | Seller | Registers and submits a seller profile (individual or small business) |
+| 2 | Admin / system | Reviews and approves the seller (automatic when every field is valid) |
+| 3 | Seller | Uploads a listing from the seller home screen, on mobile or desktop |
+| 4 | System | Validates the listing automatically and calculates fees |
+| 5 | Seller | Reviews the fees and confirms the listing |
+| 6 | Admin / system | Approves or rejects the listing |
+| 7 | System | Publishes the listing and tracks inventory |
+
+**Rejection loop:** an admin returns the profile (step 2) or the listing (step 6) with a reason, and the seller revises and resubmits. In the app, rejected listings show the admin's reason and a **Fix & resubmit** button.
+
+### Purchase and fulfillment (PA2)
+
+- **Unified checkout:** Apple Pay, PayPal, and credit card in one flow
+- **Shipping and inventory:** integrated carrier labels or manual tracking entry; inventory updates after each sale
+- **Automated rollbacks:** the system automatically refunds failed payments, so admins don't reconcile by hand (not built in the prototype; payments can't fail)
+
+### Requirements traced to the process (PA2)
+
+| Requirement | Shows up in the process as |
+|---|---|
+| Zero-touch onboarding | Valid vendors are approved without manual admin review |
+| Automated rollbacks | Refunds happen without manual reconciliation |
+| Mandatory listing data | Listings missing photos or descriptions are blocked |
+
+---
+
+## Design decisions
+
+From the PA3 design review:
+
+- **Local branding:** OU-green headers and colors (`#00694E`) build immediate trust with campus users. The placeholder "CS" logo pairs a serif monogram with two rows of bricks, a nod to Court Street.
+- **Mobile-first:** the bottom tab bar keeps core functions in the natural thumb zone.
+- **Minimal UI with clear buttons:** high-contrast, full-width buttons reduce effort and point to the next step.
+- **Linear buyer flow:** forward-only paths to prevent drop-off: Home → Search → Product → Cart → Checkout.
+- **Consolidated purchasing:** address, shipping, and payment live in one checkout block.
+- **Post-purchase loop:** delivery tracking leads straight into rating the seller.
+
+Added in the prototype: light and dark mode, full-bleed product images, zoom transitions into product pages, haptic feedback, and celebratory confirmation screens.
+
+---
+
+## Feedback received and changes made
+
+**PA1 scores (64/70):** Executive overview 10/10 · Functional requirements 19/20 · Non-functional requirements 9/10 · Assumptions & constraints 9/10 · MVP definition 7/10 · Open questions 10/10
+
+**What Professor Scavo said about PA1:** He credited the team for separating individual and business sellers, identifying automated approvals, and considering mobile use and shipping, and for asking good follow-up questions. The biggest deduction was the MVP: the memo listed AI descriptions and pricing as requirements but left their Version 1 status unclear. Stakeholder Dan wanted listing assistance, so deferring it would need a reason and stakeholder sign-off. He also distinguished regular sales reports from AI interpretation of those reports.
+
+| Feedback | Change | Where it shows |
+|---|---|---|
+| Define what AI listing help fits in V1 (PA1, PA2) | AI listing help is in V1; advanced AI summaries are deferred | Sell → Listing assistant; admin Overview's *Deferred · V2* card |
+| Clarify required seller fields (PA2) | Required fields are marked with errors | Registration and the Sell form |
+| Avoid a three-second promise (PA2) | Usability is shown in steps, not seconds | Five-step buyer flow |
+| Keep seller analytics (PA2) | The dashboard keeps sales and payout data | Seller → Overview |
+
+The stakeholders liked the team's priorities, carrier dependencies, and seller analytics, and all three stay.
+
+---
+
+## Open questions
+
+From the PA1 memo, with how the prototype currently handles each:
+
+| # | Question | Prototype's current answer |
+|---|---|---|
+| 1 | What information is required to create each account type? | Name, email, password; business name for small businesses |
+| 2 | What criteria allow automatic approval of a seller or product? | Products: photo, title, category, description, price, and no flagged terms. Sellers: identity and bank details verified. |
+| 3 | Which products or categories are prohibited? | Placeholder word list; see [Placeholder values](#placeholder-values) |
+| 4 | What violations lead to suspension or deactivation? | Admin judgment; accounts show report counts |
+| 5 | Do buyers need an account, or is guest checkout supported? | Account required |
+| 6 | Which payment provider or methods? | Credit card, Apple Pay, PayPal (simulated) |
+| 7 | How are service fees calculated, and do they differ by seller type? | 8% for every seller |
+| 8 | Which shipping providers, and who enters shipping info? | USPS, UPS, FedEx; the seller ships |
+| 9 | What can buyers and sellers see about each other? | Buyers see seller name, location, rating, and reviews; sellers see the buyer's name and shipping address |
+| 10 | Can sellers respond to ratings, and can admins remove reviews? | Not built |
+| 11 | Which reports matter most to admins and small businesses? | Sales, orders, payout, low stock; admin sales, commission, categories, top sellers |
+| 12 | How much storefront customization? | Logo only (V1) |
+| 13 | Can buyers and sellers message each other? | Not built; marked *Pending stakeholder* |
+| 14 | What performance target for search and common actions? | No number set (see PA2 feedback) |
+| 15 | Is two-factor authentication required for everyone or certain roles? | Not built; marked *Pending stakeholder* |
+| 16 | How should bots and fraud be detected? | Deferred to a later version |
+| 17 | Are AI descriptions and pricing in V1? | Yes, decided in PA3 |
+| 18 | Is social-media integration in V1? | No; only a Share button on product pages |
+| 19 | What transaction volume and concurrent users should be supported? | Not applicable to the prototype |
+| 20 | How will stakeholders measure increased engagement? | Open |
+
+---
+
+## Placeholder values
+
+These stand in until stakeholders confirm them:
+
+| Value | Current setting | Where in the code |
+|---|---|---|
+| Service fee | 8% of each sale, same for all sellers | `MarketStore.serviceFeeRate` in `CourtStreet/Model/MarketStore.swift` |
+| Prohibited-item terms | alcohol, beer, vape, firearm, weapon, replica, counterfeit, fake id, prescription | `ListingValidator.prohibitedTerms` in `CourtStreet/Model/MarketStore.swift` |
+| Logo | "CS" monogram on OU green | `Design/cs-logo.svg` and `CourtStreet/Design/CSLogo.swift` |
+| Shipping label prices | USPS $5.40, UPS $8.95, FedEx $9.60 | `Carrier.labelRate` in `CourtStreet/Model/Models.swift` |
+| Sample data | 7 sellers, 21 listings, sample orders, 2 seller applications, 7 accounts | `CourtStreet/Model/SampleData.swift` |
+
+---
+
+## Data model
+
+The CA5 conceptual model (*EF EER MODEL.pdf*) has a **User Profile** supertype with **Buyer** and **Seller** subtypes, and Seller splits into **Individual** and **Storefront**. Account age comes from the date joined. A buyer creates many sales records; a seller lists many inventory items and receives many payouts. Each sales record matches one checkout and can lead to zero or one refund.
+
+How the prototype maps it:
+
+| Conceptual entity | In the code |
+|---|---|
+| User Profile | `UserAccount` (admin view) |
+| Buyer | The signed-in buyer in `MarketStore` |
+| Seller (Individual / Storefront) | `Seller`, with `kind: .individual` or `.business` |
+| Inventory item | `Listing` (with `stock` and `sku`) |
+| Sales record / checkout | `Order` and `OrderLine`. One checkout creates one order per seller. |
+| Payout | `Order.payout` (subtotal minus the service fee) |
+| Refund | Not modeled |
+
+---
+
+## PA4 demo walkthrough
+
+A suggested 12–15 minute path through the app, following the course's guidance to tie screens to requirements:
+
+1. **Welcome (≈1 min):** show registration errors, then continue as **Buyer**.
+2. **Buyer flow (≈4 min):** Home → a featured collection → product → Add to cart → Checkout with Apple Pay → confirmation → Track order → rate a delivered order. Point out the $0.00 buyer fee and the carrier link.
+3. **Seller flow (≈4 min):** switch to **Seller** in Account. Overview → Sell. Submit an empty form to show blocking. Add a photo, title, and category, then use the **Listing assistant** and accept it. Submit to show automatic approval. Then list something that trips the policy check (for example, "Vintage beer sign") to show it going to admin review. Point out the fee and "You earn" box.
+4. **Admin flow (≈3 min):** switch to **Admin**. Overview: actual results versus the *Deferred · V2* AI card. Approvals: reject the flagged listing with a reason, then approve a seller application. Accounts: suspend an account.
+5. **Wrap-up (≈1 min):** Account → **Version 1 scope** screen, and changes made from feedback.
+
+**Before presenting:**
+- Run from Xcode's Simulator app on your Mac, not a streamed preview, for smooth animation. Make the window large enough to read over Teams.
+- Relaunch the app right before presenting so the sample data starts fresh.
+- Request one AI suggestion beforehand so the on-device model is loaded.
+- Turn on Do Not Disturb.
+- Optionally, tag a known-good commit (for example `pa4-demo`) to fall back to.
+
+---
+
+## Demo shortcuts
+
+In Debug builds, launch arguments jump straight to a screen, which is handy for rehearsing or taking screenshots:
 
 ```
 -demoRole buyer|seller|admin
@@ -74,18 +338,52 @@ Launch arguments jump straight to a screen, which is handy for rehearsing or tak
 
 Add them in Xcode under **Product → Scheme → Edit Scheme → Run → Arguments**.
 
+---
+
+## Technical notes
+
+- **Language and frameworks:** Swift and SwiftUI, with Swift Charts for the dashboards and PhotosUI for picking photos. No third-party packages.
+- **AI listing help:** uses Apple's on-device language model (Foundation Models) when the device supports Apple Intelligence. Otherwise, or if the model takes longer than 7 seconds, the app uses a written template. The price range always comes from comparable listings in the sample data. Nothing is sent to a server.
+- **Native refresh rate:** `Info.plist` sets `CADisableMinimumFrameDurationOnPhone`, so animations can run at 120 Hz on ProMotion iPhones.
+- **State:** all data lives in memory in one shared `MarketStore` and resets on relaunch. The light/dark choice is saved.
+- **Why native iOS:** the memo calls for responsive web on phone, tablet, and desktop. The team chose a native iOS prototype for the demo; a production version would need a web front end or apps for other platforms.
+
+---
+
+## Known limitations
+
+- No backend: no real accounts, payments, shipping labels, emails, or notifications
+- No MFA, buyer–seller messaging, refunds, or review moderation
+- Sign-in checks format only; any valid-looking email and password signs in as the sample buyer
+- On iPad, the iPhone layout stretches to fill the screen; it hasn't been tested there
+- Sample tracking numbers don't match real packages
+- The prototype hasn't been tested on a physical iPhone; testing was done in the iOS Simulator
+
+---
+
 ## Project layout
 
 ```
 CourtStreet/
   App/        App entry point and root navigation
-  Model/      Data models, the shared store, sample data, listing validation, AI assistant
+  Model/      Data models, shared store, sample data, listing validation, AI assistant
   Buyer/      Home, search, product, cart, checkout, orders
   Seller/     Dashboard, create listing, listings, fulfillment
   Admin/      Overview, approvals, accounts
   Shared/     Welcome and registration, account, shared components
   Design/     Theme colors, buttons, and the CS logo
 Design/       Logo source and screenshots
+Info.plist    ProMotion opt-in (merged with Xcode's generated settings)
 ```
 
-The app supports light and dark mode, and runs at up to 120 Hz on ProMotion iPhones.
+---
+
+## Source documents
+
+These team and course files informed this README. They aren't in the repo; ask a teammate for copies.
+
+- **Project 1 AIS2200 Team3.pdf:** PA1 Discovery & Requirements memo
+- **PA2 - AIS2200.pptx:** PA2 Requirements & Process presentation
+- **PA3 - AIS2200 - Team 3.pptx:** PA3 Design Review presentation
+- **AIS2200-Marketplace.md:** course archive with assignment instructions, rubrics, announcements, and instructor feedback
+- **EF EER MODEL.pdf:** CA5 conceptual data model
