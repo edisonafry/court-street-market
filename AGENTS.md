@@ -1,0 +1,106 @@
+# AGENTS.md
+
+Instructions for any AI coding agent working in this repo (Codex, Claude Code, or others). Read this file first, then [README.md](README.md) for the full project context: course background, requirements, open questions, data model, and the demo walkthrough.
+
+## What this is
+
+Court Street Market is a native iOS (SwiftUI) prototype of a local Athens, Ohio marketplace, built by Team 3 for AIS 2200 at Ohio University. It modernizes Highland Software's marketplace and has four roles: buyer, individual seller, small-business seller, and admin. There is no backend. All data is sample data held in memory, and it resets on every launch.
+
+**Deadline:** the PA4 final demo is on **December 1, 2026**. The upload is due at 2:00 PM, and Team 3 presents at 2:50 PM on Microsoft Teams (12–15 minutes plus Q&A). Stability matters more than new features from here on.
+
+## Working rules
+
+1. **Commit and push after every finished change, without asking.** Build first. Push only when the build succeeds, so GitHub never holds a broken or half-finished state. Push once per change, not after every file edit.
+2. **Work directly on `main`.** Don't create feature branches unless an experiment is genuinely risky, and merge it back once it works.
+3. **Never force-push**, never rewrite pushed history, and never push to any repo other than `origin` (`github.com/edisonafry/court-street-market`, private).
+4. **GitHub account:** use `edisonafry` only. Never use the `vytalresearch-commits` account for this project.
+5. **No personal emails, phone numbers, or credentials** in the repo. Refer people to Canvas or Microsoft Teams instead.
+6. **Don't change git config** (user.name or user.email). Leave that to the user.
+7. **Write commit messages that describe the change** in plain language, for example "Fix cart total when shipping is free".
+8. **Keep the README in sync.** If a change affects a requirement's status, a demo step, a shortcut, or a known limitation, update the matching README section in the same commit.
+9. **Update the Current status section at the bottom of this file** before you end a working session, so the next agent (or the other tool) can pick up where you stopped.
+
+## Build and run
+
+You need Xcode 26 or later (the project was built with Xcode 27.2). The app targets iOS 18 and later. The simulator it was tested on is **iPhone 18 Pro**.
+
+Build into `build/`, which is gitignored. Building inside the repo also avoids sandbox errors from writing to `~/Library/Developer/Xcode/DerivedData`:
+
+```bash
+xcodebuild -project CourtStreet.xcodeproj -scheme CourtStreet -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build build
+```
+
+Install and launch on the booted simulator:
+
+```bash
+xcrun simctl boot "iPhone 18 Pro"
+```
+
+```bash
+xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/CourtStreet.app
+```
+
+```bash
+xcrun simctl launch booted com.team3.courtstreet -demoRole seller -demoTab sell
+```
+
+Screenshot (wait **7–10 seconds** after launch first, because the first frame takes about 5 seconds to draw and earlier screenshots come out blank):
+
+```bash
+xcrun simctl io booted screenshot build/shot.png
+```
+
+There are no unit tests. Check changes by building, then by launching the affected screen with the demo flags below and taking a screenshot.
+
+### Demo launch flags (Debug builds only)
+
+They are read from UserDefaults in `MarketStore.applyDemoLaunchArguments()`:
+
+```
+-demoRole buyer|seller|admin
+-demoTab  home|search|cart|orders|account        (buyer)
+          overview|listings|sell|orders|account  (seller)
+          overview|approvals|accounts|account    (admin)
+-demoCart YES          start with two items in the cart
+-demoAppearance dark   or light / system
+```
+
+## Project facts and gotchas
+
+- **The Xcode project is hand-written** and uses a file-system-synchronized group (objectVersion 77). Any Swift file you add under `CourtStreet/` is picked up automatically, so don't edit `project.pbxproj` just to add files.
+- **`Info.plist` lives in the repo root, outside `CourtStreet/`, on purpose.** Inside the synced folder it would also be copied as a resource and break the build. It only holds `CADisableMinimumFrameDurationOnPhone`, which allows 120 Hz on ProMotion. Every other plist key comes from `INFOPLIST_KEY_*` build settings (`GENERATE_INFOPLIST_FILE = YES`).
+- **Bundle ID:** `com.team3.courtstreet`. **Display name:** "Court Street".
+- **No third-party packages.** Stick to SwiftUI, Swift Charts, PhotosUI, and FoundationModels.
+- **Swift pitfalls already hit in this codebase:**
+  - Don't use tuple key paths (`\.0`, `\.week`) in Charts or `ForEach`. Use a small `Identifiable` struct instead, like `ChartPoint`, `CategorySales`, or `ScopeSection`.
+  - `if let (a, b) = optionalTuple` doesn't compile. Unwrap first, then destructure.
+  - Don't name a type `Bundle`, because it shadows `Foundation.Bundle`. The sample data type is called `Seed`.
+- **AI listing help** (`Model/ListingAssistant.swift`) uses Apple's on-device model with `prewarm()` and a 7-second timeout, then falls back to a written template. The price range always comes from comparable listings. Don't add network calls.
+- **The service fee is 8%** (`MarketStore.serviceFeeRate`) and is taken from the seller's payout. Buyers never pay a fee (memo requirement).
+- **Order numbers** start at `CS-1047` (`nextOrderNumber`).
+- **Prohibited terms** that send a listing to admin review are in `ListingValidator.prohibitedTerms`.
+- **Colors:** OU green `#00694E` in light mode and `#2FA882` in dark mode (`Color.brand` in `Design/Theme.swift`). Use the theme helpers (`.card()`, `PrimaryButtonStyle`, `Color.brand`) rather than hard-coded colors.
+
+## Code map
+
+```
+CourtStreet/
+  App/        CourtStreetApp.swift (entry point, RootView switches on role)
+  Design/     Theme.swift (colors, formatters, button styles), CSLogo.swift
+  Model/      Models.swift, MarketStore.swift (all state and actions),
+              ListingAssistant.swift, SampleData.swift (Seed)
+  Shared/     Components.swift, WelcomeView.swift, AccountView.swift
+  Buyer/      HomeView, SearchView, ProductDetailView, CartView, OrdersView
+  Seller/     SellerDashboardView, CreateListingView, SellerListingsView
+  Admin/      AdminViews.swift
+  Assets.xcassets   AppIcon, AccentColor
+Design/       cs-logo.svg, logo preview, screenshots/
+```
+
+## Current status
+
+_Last updated: 2026-11-20._
+
+- **Done:** every v1 flow is built and has been tested by tapping through it in the simulator. Buyer: sign in, browse, search, cart, checkout, tracking, rating. Seller: create listing with validation, AI suggestion, auto-approve or review, listings, orders, shipping. Admin: dashboard, approvals with reject reasons, account governance. ProMotion is on, and the README is complete.
+- **Not done or not verified:** it hasn't run on a physical iPhone. 120 Hz can't be checked in the simulator. The iPad layout hasn't been tested.
+- **Suggested next steps:** before December 1, tag a known-good commit as `pa4-demo` (`git tag pa4-demo && git push origin pa4-demo`) and rehearse with the walkthrough in the README.
