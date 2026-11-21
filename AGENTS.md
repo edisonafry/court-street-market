@@ -4,7 +4,7 @@ Instructions for any AI coding agent working in this repo (Codex, Claude Code, o
 
 ## What this is
 
-Court Street Market is a native iOS (SwiftUI) prototype of a local Athens, Ohio marketplace, built by Team 3 for AIS 2200 at Ohio University. It modernizes Highland Software's marketplace and has four roles: buyer, individual seller, small-business seller, and admin. There is no backend. All data is sample data held in memory, and it resets on every launch.
+Court Street Market is a native SwiftUI prototype of a general online marketplace (independent sellers and small businesses across the US), built by Team 3 for AIS 2200 at Ohio University. It runs on iPhone, iPad, and Mac (Designed for iPad). Keep the wording general: nothing should imply the marketplace is limited to Athens or Ohio (only the brand name and OU-green colors remain). It modernizes Highland Software's marketplace and has four roles: buyer, individual seller, small-business seller, and admin. There is no backend. All data is sample data held in memory, and it resets on every launch.
 
 **Deadline:** the PA4 final demo is on **December 1, 2026**. The upload is due at 2:00 PM, and Team 3 presents at 2:50 PM on Microsoft Teams (12–15 minutes plus Q&A). Stability matters more than new features from here on.
 
@@ -78,6 +78,9 @@ They are read from UserDefaults in `MarketStore.applyDemoLaunchArguments()`:
 - **AI listing help** (`Model/ListingAssistant.swift`) uses Apple's on-device model with `prewarm()` and a 7-second timeout, then falls back to a written template. The price range always comes from comparable listings. Don't add network calls.
 - **The service fee is 8%** (`MarketStore.serviceFeeRate`) and is taken from the seller's payout. Buyers never pay a fee (memo requirement).
 - **Order numbers** start at `CS-1047` (`nextOrderNumber`).
+- **Shipping and tax** live in `Model/ShippingTax.swift`: `PostalAddress`, `USState` (tax rates + state centers), `ShippingService` rate tables by zone and weight, `ShippingCalculator.quote`, and `Shipment` (one per seller in the cart). `MarketStore.cartShipments` drives the cart and checkout; `Order` stores `tax`, `shippingService`, `shippingZone`, and `billablePounds`. Every `Listing` needs `weightLb` and every `Seller` needs `location` ("City, ST") and `zip`.
+- **iPad and Mac layout:** use `ReadableScroll` (in `Design/Theme.swift`) instead of a plain vertical `ScrollView`; use `Layout.listingColumns` and `Layout.statColumns(sizeClass)` for grids; cap bottom action bars with `.frame(maxWidth: Layout.readable)`. Tab views use `.tabViewStyle(.sidebarAdaptable)`.
+- **Simulator gotcha:** if `simctl launch` hangs or Xcode sits on "Launching", restart the simulator service: `killall -9 com.apple.CoreSimulator.CoreSimulatorService`. In Xcode 27 the simulator window is **Device Hub**, not Simulator.app. The first frame after launch can take 10–25 seconds in the simulator.
 - **Prohibited terms** that send a listing to admin review are in `ListingValidator.prohibitedTerms`.
 - **Colors:** OU green `#00694E` in light mode and `#2FA882` in dark mode (`Color.brand` in `Design/Theme.swift`). Use the theme helpers (`.card()`, `PrimaryButtonStyle`, `Color.brand`) rather than hard-coded colors.
 
@@ -99,8 +102,8 @@ Design/       cs-logo.svg, logo preview, screenshots/
 
 ## Current status
 
-_Last updated: 2026-11-20._
+_Last updated: 2026-11-21._
 
-- **Done:** every v1 flow is built and has been tested by tapping through it in the simulator. Buyer: sign in, browse, search, cart, checkout, tracking, rating. Seller: create listing with validation, AI suggestion, auto-approve or review, listings, orders, shipping. Admin: dashboard, approvals with reject reasons, account governance. ProMotion is on, and the README is complete.
-- **Not done or not verified:** it hasn't run on a physical iPhone. 120 Hz can't be checked in the simulator. The iPad layout hasn't been tested.
+- **Done:** every v1 flow is built and has been tested by tapping through it in the simulator. Nov 21: scope widened to a general US marketplace; live shipping (weight + zone + carrier, Standard/Express, delivery dates) and state sales tax in cart and checkout; Top categories chart replaced with labeled rows; iPad layout (sidebar, wider grids) and Mac build (Designed for iPad) verified to build; marketplace research in `docs/marketplace-research.md`. Runs on Edison's iPhone 17 Pro (signed with his Personal Team). Buyer: sign in, browse, search, cart, checkout, tracking, rating. Seller: create listing with validation, AI suggestion, auto-approve or review, listings, orders, shipping. Admin: dashboard, approvals with reject reasons, account governance. ProMotion is on, and the README is complete.
+- **Not done or not verified:** the Mac build compiles and signs but hasn't been opened (launch it from Xcode with My Mac). 120 Hz can't be checked in the simulator. Research ideas tagged "V1 polish" in `docs/marketplace-research.md` are not implemented.
 - **Suggested next steps:** before December 1, tag a known-good commit as `pa4-demo` (`git tag pa4-demo && git push origin pa4-demo`) and rehearse with the walkthrough in the README.

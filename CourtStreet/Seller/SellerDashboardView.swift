@@ -14,11 +14,14 @@ struct SellerTabs: View {
                 .badge(store.ordersToShip.count)
             Tab("Account", systemImage: "person.crop.circle.fill", value: SellerTab.account) { AccountView() }
         }
+        // Tab bar on iPhone; on iPad and Mac it can expand into a sidebar.
+        .tabViewStyle(.sidebarAdaptable)
     }
 }
 
 struct SellerDashboardView: View {
     @Environment(MarketStore.self) private var store
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let weekly = [
         ChartPoint("Oct 27", 214), ChartPoint("Nov 3", 338), ChartPoint("Nov 10", 291), ChartPoint("Nov 17", 405),
@@ -28,7 +31,7 @@ struct SellerDashboardView: View {
         let seller = store.currentSeller
         let month = store.sellerMonth
         NavigationStack {
-            ScrollView {
+            ReadableScroll(maxWidth: Layout.wide) {
                 VStack(alignment: .leading, spacing: 20) {
                     HStack(spacing: 14) {
                         SellerAvatar(seller: seller, size: 58)
@@ -45,7 +48,7 @@ struct SellerDashboardView: View {
                         }
                     }
 
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                    LazyVGrid(columns: Layout.statColumns(sizeClass), spacing: 12) {
                         StatTile(title: "Gross sales this month", value: month.gross.usdWhole, symbol: "dollarsign.circle.fill")
                         StatTile(title: "Orders", value: "\(month.orders)", symbol: "bag.fill", tint: .blue)
                         StatTile(title: "Active listings", value: "\(store.myListings.filter { $0.status == .active }.count)",
@@ -104,6 +107,7 @@ struct SellerDashboardView: View {
                     Label("Create a listing", systemImage: "plus")
                 }
                 .buttonStyle(.primary)
+                .frame(maxWidth: Layout.readable)
                 .padding(.horizontal)
                 .padding(.vertical, 10)
                 .background(.bar)

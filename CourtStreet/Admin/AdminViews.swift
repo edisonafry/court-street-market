@@ -13,6 +13,8 @@ struct AdminTabs: View {
             Tab("Accounts", systemImage: "person.2.fill", value: AdminTab.accounts) { AdminAccountsView() }
             Tab("Account", systemImage: "person.crop.circle.fill", value: AdminTab.account) { AccountView() }
         }
+        // Tab bar on iPhone; on iPad and Mac it can expand into a sidebar.
+        .tabViewStyle(.sidebarAdaptable)
     }
 }
 
@@ -20,6 +22,7 @@ struct AdminTabs: View {
 
 struct AdminOverviewView: View {
     @Environment(MarketStore.self) private var store
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let revenue = [
         ChartPoint("Sep 29", 8_420), ChartPoint("Oct 6", 9_110), ChartPoint("Oct 13", 8_760), ChartPoint("Oct 20", 10_240),
@@ -37,15 +40,15 @@ struct AdminOverviewView: View {
     ]
     private let sellerSales: [String: Double] = [
         "Mill Street Books": 6_420, "Northline Goods": 4_980, "Uptown Threads": 4_310,
-        "Ridge Cycle Co.": 3_660, "Hocking Valley Ceramics": 2_140,
+        "Ridge Cycle Co.": 3_660, "Kiln & Co. Ceramics": 2_140,
     ]
 
     var body: some View {
         let gmv = revenue.suffix(4).reduce(0) { $0 + $1.value }
         NavigationStack {
-            ScrollView {
+            ReadableScroll(maxWidth: Layout.wide) {
                 VStack(alignment: .leading, spacing: 20) {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                    LazyVGrid(columns: Layout.statColumns(sizeClass), spacing: 12) {
                         StatTile(title: "Sales volume (30 days)", value: gmv.usdWhole, symbol: "dollarsign.circle.fill")
                         StatTile(title: "Commission earned", value: (gmv * MarketStore.serviceFeeRate).usdWhole,
                                  symbol: "percent", tint: .purple)
@@ -85,26 +88,7 @@ struct AdminOverviewView: View {
                     }
                     .card()
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Top categories").font(.headline)
-                        Chart(topCategories) { item in
-                            BarMark(x: .value("Sales", item.sales), y: .value("Category", item.category.title))
-                                .foregroundStyle(item.category.gradient[0].gradient)
-                                .cornerRadius(5)
-                                .annotation(position: .trailing) {
-                                    Text(item.sales.usdWhole).font(.caption2).foregroundStyle(.secondary)
-                                }
-                        }
-                        .chartXAxis(.hidden)
-                        .chartYAxis {
-                            AxisMarks(position: .leading) { _ in
-                                AxisValueLabel().font(.caption)
-                            }
-                        }
-                        .chartXScale(domain: 0...12_000)
-                        .frame(height: 210)
-                    }
-                    .card()
+                    topCategoriesCard
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Top sellers this month").font(.headline).padding(.bottom, 6)
@@ -135,6 +119,50 @@ struct AdminOverviewView: View {
                 ToolbarItem(placement: .topBarLeading) { CSLogo(size: 30) }
             }
         }
+    }
+
+    /// One row per category: name and amount on a line, then a bar scaled to the top seller.
+    /// Plain rows instead of a chart, so labels never collide with bars at any text size.
+    private var topCategoriesCard: some View {
+        let top = topCategories.map(\.sales).max() ?? 1
+        let total = topCategories.reduce(0) { $0 + $1.sales }
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Top categories").font(.headline)
+                Spacer()
+                Text("Last 30 days").font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(Array(topCategories.enumerated()), id: \.element.id) { index, item in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Image(systemName: item.category.symbol)
+                            .font(.caption)
+                            .foregroundStyle(item.category.gradient[0])
+                            .frame(width: 20)
+                        Text(item.category.title).font(.subheadline)
+                        Spacer()
+                        Text("\(Int((item.sales / total * 100).rounded()))%")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                        Text(item.sales.usdWhole)
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .frame(minWidth: 64, alignment: .trailing)
+                    }
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.primary.opacity(0.07))
+                            Capsule()
+                                .fill(item.category.gradient[0].gradient)
+                                .frame(width: max(8, geo.size.width * item.sales / top))
+                        }
+                    }
+                    .frame(height: 8)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(index + 1). \(item.category.title), \(item.sales.usdWhole)")
+            }
+        }
+        .card()
     }
 
     private var automationCard: some View {
@@ -208,7 +236,7 @@ struct AdminApprovalsView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            ReadableScroll {
                 VStack(alignment: .leading, spacing: 14) {
                     Picker("Queue", selection: $segment) {
                         Text("Listings (\(store.pendingListings.count))").tag(Segment.listings)

@@ -11,7 +11,7 @@ struct OrdersView: View {
                     ContentUnavailableView("No orders yet", systemImage: "shippingbox",
                                            description: Text("Orders you place will show up here with tracking."))
                 } else {
-                    ScrollView {
+                    ReadableScroll {
                         LazyVStack(spacing: 12) {
                             ForEach(store.buyerOrders) { order in
                                 NavigationLink(value: OrderRoute(id: order.id)) {
@@ -80,7 +80,7 @@ struct OrderDetailView: View {
 
     var body: some View {
         if let order = store.order(orderID) {
-            ScrollView {
+            ReadableScroll {
                 VStack(spacing: 16) {
                     trackingCard(order)
                     if order.status == .delivered { reviewCard(order) }
@@ -226,7 +226,16 @@ struct OrderDetailView: View {
                 }
             }
             Divider()
-            HStack { Text("Shipping"); Spacer(); Text(order.shipping.usd) }.font(.subheadline)
+            HStack { Text("Subtotal"); Spacer(); Text(order.subtotal.usd) }.font(.subheadline)
+            HStack {
+                Text(order.shippingService.map { "Shipping (\($0.rawValue))" } ?? "Shipping")
+                Spacer()
+                Text(order.shipping.usd)
+            }
+            .font(.subheadline)
+            if order.tax > 0 {
+                HStack { Text("Sales tax"); Spacer(); Text(order.tax.usd) }.font(.subheadline)
+            }
             HStack { Text("Total").font(.headline); Spacer(); Text(order.total.usd).font(.headline) }
         }
         .card()

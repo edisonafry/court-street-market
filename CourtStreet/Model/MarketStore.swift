@@ -20,8 +20,9 @@ final class MarketStore {
     var role: Role = .buyer
     var buyerName = "Victor Alvarez"
     var buyerEmail = "victor.a@example.com"
-    var deliveryArea = "Athens, Ohio 45701"
-    var shippingAddress = "Victor Alvarez\n12 Court St, Apt 3\nAthens, OH 45701"
+    var shippingAddress = SampleData.buyerAddress
+    var deliverySpeed: DeliverySpeed = .standard
+    var deliveryArea: String { shippingAddress.cityLine }
 
     // Navigation
     var buyerTab: BuyerTab = .home
@@ -118,14 +119,32 @@ final class MarketStore {
 
     var cartSubtotal: Double { cartItems.reduce(0) { $0 + $1.listing.price * Double($1.line.quantity) } }
 
-    /// One shipping charge per seller, since each seller ships separately.
-    var cartShipping: Double {
+    /// Each seller ships separately, so each seller's items become one package with its own rate quote.
+    var cartShipments: [Shipment] {
         Dictionary(grouping: cartItems, by: { $0.listing.sellerID })
-            .values
-            .reduce(0) { $0 + ($1.map(\.listing.shippingCost).max() ?? 0) }
+            .compactMap { sellerID, items -> Shipment? in
+                guard let seller = seller(sellerID) else { return nil }
+                let weight = items.reduce(0) { $0 + $1.listing.weightLb * Double($1.line.quantity) }
+                let quote = ShippingCalculator.quote(weight: weight, fromState: seller.state, fromZIP: seller.zip,
+                                                     to: shippingAddress, speed: deliverySpeed,
+                                                     handlingDays: items.map(\.listing.shipsInDays).max() ?? 2)
+                let subtotal = items.reduce(0) { $0 + $1.listing.price * Double($1.line.quantity) }
+                return Shipment(seller: seller, items: items, quote: quote,
+                                tax: SalesTax.amount(on: subtotal, state: shippingAddress.state))
+            }
+            .sorted { $0.seller.name < $1.seller.name }
     }
 
-    var cartTotal: Double { cartSubtotal + cartShipping }
+    var cartShipping: Double { cartShipments.reduce(0) { $0 + $1.quote.cost } }
+    var cartTax: Double { cartShipments.reduce(0) { $0 + $1.tax } }
+    var cartTotal: Double { cartSubtotal + cartShipping + cartTax }
+
+    /// Shipping estimate for one item to the buyer's current address (product page).
+    func shippingQuote(for listing: Listing) -> ShippingQuote? {
+        guard let seller = seller(listing.sellerID), shippingAddress.isComplete else { return nil }
+        return ShippingCalculator.quote(weight: listing.weightLb, fromState: seller.state, fromZIP: seller.zip,
+                                        to: shippingAddress, speed: .standard, handlingDays: listing.shipsInDays)
+    }
 
     func addToCart(_ listing: Listing, quantity: Int = 1) {
         if let i = cart.firstIndex(where: { $0.listingID == listing.id }) {
@@ -150,19 +169,24 @@ final class MarketStore {
 
     /// Splits the unified checkout into one order per seller and decrements inventory.
     func placeOrder(payment: PaymentMethod) -> [Order] {
-        let grouped = Dictionary(grouping: cartItems, by: { $0.listing.sellerID })
         var placed: [Order] = []
-        for (sellerID, items) in grouped.sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
+        for shipment in cartShipments {
+            let items = shipment.items
             let lines = items.map {
                 OrderLine(listingID: $0.listing.id, title: $0.listing.title, price: $0.listing.price,
                           quantity: $0.line.quantity, symbol: $0.listing.symbol,
                           category: $0.listing.category, photo: $0.listing.photo)
             }
-            let order = Order(
-                id: UUID(), number: "CS-\(nextOrderNumber)", buyerName: buyerName, sellerID: sellerID,
-                lines: lines, shipping: items.map(\.listing.shippingCost).max() ?? 0, payment: payment,
-                address: shippingAddress, placedAt: Date(), status: .placed
+            var order = Order(
+                id: UUID(), number: "CS-\(nextOrderNumber)", buyerName: buyerName, sellerID: shipment.seller.id,
+                lines: lines, shipping: shipment.quote.cost, payment: payment,
+                address: shippingAddress.formatted, placedAt: Date(), status: .placed,
+                carrier: shipment.quote.service.carrier
             )
+            order.tax = shipment.tax
+            order.shippingService = shipment.quote.service
+            order.shippingZone = shipment.quote.zone
+            order.billablePounds = shipment.quote.billablePounds
             nextOrderNumber += 1
             placed.append(order)
             for item in items {
@@ -252,7 +276,7 @@ final class MarketStore {
             sku: draft.sku.isEmpty ? nil : draft.sku,
             symbol: draft.symbol ?? category.symbol,
             photo: draft.photo, status: status, createdAt: Date(),
-            rating: 0, reviewCount: 0, shipsInDays: 2, shippingCost: 4.99,
+            rating: 0, reviewCount: 0, shipsInDays: 2, weightLb: category.typicalWeight,
             aiAssisted: draft.aiAssisted
         )
         if let i = listings.firstIndex(where: { $0.id == listing.id }) {

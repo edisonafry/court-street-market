@@ -71,7 +71,7 @@ struct SearchView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            ReadableScroll(maxWidth: Layout.wide) {
                 VStack(alignment: .leading, spacing: 16) {
                     searchField
                     quickChips

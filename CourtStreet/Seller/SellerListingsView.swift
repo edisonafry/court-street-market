@@ -25,7 +25,7 @@ struct SellerListingsView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            ReadableScroll(maxWidth: Layout.wide) {
                 VStack(spacing: 14) {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -170,7 +170,7 @@ struct SellerOrdersView: View {
     var body: some View {
         let items = store.mySales.filter { segment.matches($0.status) }
         NavigationStack {
-            ScrollView {
+            ReadableScroll {
                 VStack(spacing: 12) {
                     Picker("Status", selection: $segment) {
                         ForEach(OrderStatusFilter.allCases) { Text($0.rawValue).tag($0) }
@@ -214,7 +214,7 @@ struct SellerOrderDetailView: View {
 
     var body: some View {
         if let order = store.order(orderID) {
-            ScrollView {
+            ReadableScroll {
                 VStack(spacing: 16) {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
@@ -301,13 +301,20 @@ struct SellerOrderDetailView: View {
             }
             .pickerStyle(.segmented)
 
+            if let service = order.shippingService, let pounds = order.billablePounds, let zone = order.shippingZone {
+                Text("Buyer paid \(order.shipping.usd) for \(service.rawValue) · \(pounds) lb · Zone \(zone)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Picker("Carrier", selection: $carrier) {
                 ForEach(Carrier.allCases) { c in
-                    Text(method == .label ? "\(c.rawValue) · \(c.labelRate.usd)" : c.rawValue).tag(c)
+                    Text(method == .label ? "\(c.rawValue) · \(order.labelPrice(c).usd)" : c.rawValue).tag(c)
                 }
             }
             .pickerStyle(.inline)
             .labelsHidden()
+            .onAppear { if let c = order.shippingService?.carrier { carrier = c } }
 
             if method == .own {
                 TextField("Tracking number", text: $tracking)
@@ -324,7 +331,7 @@ struct SellerOrderDetailView: View {
                 store.showToast(method == .label ? "Label purchased. Print it from your email" : "Tracking added. Buyer notified",
                                 symbol: "shippingbox.fill")
             } label: {
-                Text(method == .label ? "Buy & print label · \(carrier.labelRate.usd)" : "Mark as shipped")
+                Text(method == .label ? "Buy & print label · \(order.labelPrice(carrier).usd)" : "Mark as shipped")
             }
             .buttonStyle(.primary)
             .disabled(method == .own && tracking.trimmingCharacters(in: .whitespaces).count < 8)

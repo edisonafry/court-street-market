@@ -17,7 +17,7 @@ struct ListingSuggestion: Equatable {
 /// Uses Apple's on-device model when available, otherwise a template.
 enum ListingAssistant {
     private static let instructions = """
-        You write short, honest listing descriptions for a local college-town marketplace in Athens, Ohio. \
+        You write short, honest listing descriptions for an online marketplace of independent sellers. \
         Two sentences, under 45 words. No emojis, no prices, no invented brand names or measurements.
         """
     private static var warmSession: Any?
@@ -118,12 +118,12 @@ enum ListingAssistant {
         case .apparel: detail = "Clean, smoke-free, and true to size."
         case .books: detail = "Pages are clean with no missing sections."
         case .electronics: detail = "Tested and fully working; includes what's pictured."
-        case .home: detail = "A simple upgrade for a dorm or apartment."
-        case .bags: detail = "Sturdy straps, working zippers, and plenty of room for class."
+        case .home: detail = "A simple upgrade for any room."
+        case .bags: detail = "Sturdy straps, working zippers, and plenty of room."
         case .outdoor: detail = "Ready to ride or pack for the weekend."
         case .art: detail = "Handmade, so small variations make each one unique."
-        case .furniture: detail = "Solid and stable; pickup near Court Street is easy."
+        case .furniture: detail = "Solid and stable; packed carefully for shipping."
         }
-        return "\(state). \(detail) Ships within 2 days or meet up in Athens."
+        return "\(state). \(detail) Ships within 2 business days."
     }
 }

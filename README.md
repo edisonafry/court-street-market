@@ -1,6 +1,6 @@
 # Court Street Market
 
-A local marketplace app connecting buyers and sellers around Athens, Ohio. This repo holds the interactive iOS prototype for the **AIS 2200 Systems Analysis & Design** Marketplace App project (Ohio University, Fall 2026), built by **Team 3** for the PA4 final demonstration.
+A general online marketplace connecting buyers with independent sellers and small businesses across the US. This repo holds the interactive iOS prototype for the **AIS 2200 Systems Analysis & Design** Marketplace App project (Ohio University, Fall 2026), built by **Team 3** for the PA4 final demonstration.
 
 <p>
   <img src="Design/screenshots/01-welcome.png" width="160" alt="Welcome and sign-in">
@@ -27,10 +27,12 @@ A local marketplace app connecting buyers and sellers around Athens, Ohio. This 
 14. [Data model](#data-model)
 15. [PA4 demo walkthrough](#pa4-demo-walkthrough)
 16. [Demo shortcuts](#demo-shortcuts)
-17. [Technical notes](#technical-notes)
-18. [Known limitations](#known-limitations)
-19. [Project layout](#project-layout)
-20. [Source documents](#source-documents)
+17. [Running on your own iPhone, iPad, or Mac](#running-on-your-own-iphone-ipad-or-mac)
+18. [Technical notes](#technical-notes)
+19. [Known limitations](#known-limitations)
+20. [Project layout](#project-layout)
+21. [Marketplace research](#marketplace-research)
+22. [Source documents](#source-documents)
 
 ---
 
@@ -39,7 +41,10 @@ A local marketplace app connecting buyers and sellers around Athens, Ohio. This 
 Requires a Mac with **Xcode 26 or later** (built and tested with Xcode 27.2). The app targets iOS 18 and later.
 
 1. Open `CourtStreet.xcodeproj` in Xcode.
-2. Choose an iPhone simulator (tested on **iPhone 18 Pro**) from the device menu at the top.
+2. In the device menu at the top, choose where to run it:
+   - an **iPhone** or **iPad** simulator (tested on iPhone 18 Pro and iPad Pro 11-inch). In Xcode 27 the simulator window lives in **Device Hub** (Xcode → Open Developer Tool → Device Hub).
+   - **My Mac (Designed for iPad)** to run it as a Mac app (Apple silicon Macs).
+   - a connected **iPhone**. See [Running on your own iPhone, iPad, or Mac](#running-on-your-own-iphone-ipad-or-mac).
 3. Press **⌘R**.
 
 On the welcome screen, tap **Buyer**, **Seller**, or **Admin** to jump into that role. The **Account** tab has a role switcher, so you can move between roles without signing out.
@@ -69,7 +74,7 @@ Questions about grading, deadlines, or the assignment go to Professor Scavo thro
 
 **The goal:** Modernize the marketplace so it feels more intuitive, automated, and responsive. That means one payment process, shipping tracking, and analytics, so the app is easier for sellers, better for buyers, and brings growth back to the platform.
 
-**Court Street Market** is Team 3's name for the redesigned app. The branding is local to Athens and Ohio University: Court Street is uptown Athens's brick main street, and the colors are OU green.
+**Court Street Market** is Team 3's name for the redesigned app. The name and OU-green colors nod to the team's home (Court Street is uptown Athens's brick main street), but the marketplace itself is general: sellers and buyers anywhere in the US, with shipping and sales tax calculated for each address. The original concept was local to Athens; the scope was widened in November 2026 so the product isn't limited to one region.
 
 ---
 
@@ -109,7 +114,7 @@ The requirements come from the PA1 memo. The status column shows how the prototy
 | **Registration:** sign up as a buyer, individual seller, or small-business seller with email and password, no username, no admin approval. Show an error naming each missing or invalid field. | Built | Welcome → **Create account** |
 | **Authentication:** log in, log out, reset a forgotten password by email. MFA for roles still to be confirmed. | Partial | Sign-in checks the email and password format, but there are no real accounts. "Forgot password?" shows a confirmation without sending an email. MFA is labeled *Pending stakeholder* in Account → Security. |
 | **Account management:** view and edit your own profile and settings, and no one else's. | Partial | Account shows the profile; appearance, seller type, and logo can be changed. Editing name and email isn't built. |
-| **Device support:** every V1 function works on phone, tablet, and desktop browsers. | Partial | The prototype is a native iOS app, not a website. It runs on iPhone and iPad (the iPad layout is untested). See [Technical notes](#technical-notes). |
+| **Device support:** every V1 function works on phone, tablet, and desktop browsers. | Partial | The prototype is a native app, not a website. It runs on **iPhone**, **iPad** (wider layouts and a sidebar), and **Mac** (as "Designed for iPad" on Apple silicon). A production version would add a responsive web front end. See [Technical notes](#technical-notes). |
 | **Display mode:** switch between light and dark mode, and remember the choice. | Built | Account → Display → Appearance |
 
 ### Individual sellers
@@ -122,7 +127,7 @@ The requirements come from the PA1 memo. The status column shows how the prototy
 | **AI listing assistance:** suggest a description and a price range from similar items; the seller can accept, edit, or ignore both. | Built | Sell → **Listing assistant**. Accepted text gets an "AI draft" badge, and listings made with it show an "AI" tag. |
 | **Listing management:** edit, deactivate, and delete your own listings, and see each one's status. | Built | Seller → **Listings**, filtered by Active, In review, Needs changes, and Inactive |
 | **Fee transparency:** see the service fee as a percentage of sales, before and after an item sells. | Built | Before: the "You earn" box on the Sell form. After: the payout breakdown on each order. |
-| **Shipping:** buy and print a label from USPS, UPS, or FedEx, or enter your own tracking number, and see when the item is delivered. | Simulated | Seller → **Orders** → an order. Labels aren't really purchased. |
+| **Shipping:** buy and print a label from USPS, UPS, or FedEx, or enter your own tracking number, and see when the item is delivered. | Simulated | Seller → **Orders** → an order. The label price for each carrier is calculated for that package's weight and distance, and the carrier the buyer paid for is preselected. Labels aren't really purchased. |
 
 ### Small-business sellers (includes everything above)
 
@@ -137,7 +142,7 @@ The requirements come from the PA1 memo. The status column shows how the prototy
 | Requirement | Status | Where in the app |
 |---|---|---|
 | **Search and browse:** search items from any vendor and get results quickly. | Built | Home and **Search**, with filters for category, price, condition, and stock, plus sorting |
-| **Checkout:** one checkout with credit card, Apple Pay, or PayPal, and no buyer fee. | Simulated | Cart → **Checkout**. Orders split per seller automatically. No real payment is taken. |
+| **Checkout:** one checkout with credit card, Apple Pay, or PayPal, and no buyer fee. | Simulated | Cart → **Checkout**. Orders split per seller automatically. Shipping is quoted for each seller's package (weight, distance zone, carrier, delivery dates; Standard or Express) and sales tax is estimated for the ship-to state. Both update live when the address changes. Marketplace fees stay $0.00. No real payment is taken. |
 | **Order history:** view past orders. | Built | Buyer → **Orders** |
 | **Shipping tracking:** see each order's shipping progress, with a link to the carrier's site. | Built | Orders → an order. Links open the real USPS, UPS, or FedEx tracking page (sample tracking numbers won't match a real package). |
 | **Ratings and feedback:** leave a star rating and comment for a seller after a purchase. | Built | Appears on delivered orders |
@@ -161,7 +166,7 @@ The requirements come from the PA1 memo. The status column shows how the prototy
 | **Performance:** fast pages and search, especially on phones | All data is local, so screens and search respond instantly. The app runs at up to 120 Hz on ProMotion iPhones. PA2 proposed a 3-second search target; PA3 dropped the number on instructor feedback. |
 | **Security:** users only see and change what they're allowed to | Each role sees only its own screens. Real security needs a backend and isn't part of the prototype. |
 | **Accessibility:** usable by people with different needs | VoiceOver labels on custom controls, the system's adjustable text sizes, adjustable quantity steppers, and color plus text for every status |
-| **Device compatibility:** works on any device | iPhone and iPad; see [Known limitations](#known-limitations) |
+| **Device compatibility:** works on any device | iPhone, iPad, and Mac; see [Known limitations](#known-limitations) |
 | **Reliability:** errors don't create duplicate orders or charges (PA2) | The Place order button locks while payment processes, so a double tap can't place two orders |
 | **Scalability:** supports growth and new features | Code is split by role and feature, and the data layer is one shared store that a real backend could replace |
 
@@ -215,7 +220,7 @@ The in-app **Account → Version 1 scope** screen lists every feature with a *Ve
 
 From the PA3 design review:
 
-- **Local branding:** OU-green headers and colors (`#00694E`) build immediate trust with campus users. The placeholder "CS" logo pairs a serif monogram with two rows of bricks, a nod to Court Street.
+- **Branding:** OU-green headers and colors (`#00694E`). The placeholder "CS" logo pairs a serif monogram with two rows of bricks, a nod to Court Street.
 - **Mobile-first:** the bottom tab bar keeps core functions in the natural thumb zone.
 - **Minimal UI with clear buttons:** high-contrast, full-width buttons reduce effort and point to the next step.
 - **Linear buyer flow:** forward-only paths to prevent drop-off: Home → Search → Product → Cart → Checkout.
@@ -256,7 +261,7 @@ From the PA1 memo, with how the prototype currently handles each:
 | 5 | Do buyers need an account, or is guest checkout supported? | Account required |
 | 6 | Which payment provider or methods? | Credit card, Apple Pay, PayPal (simulated) |
 | 7 | How are service fees calculated, and do they differ by seller type? | 8% for every seller |
-| 8 | Which shipping providers, and who enters shipping info? | USPS, UPS, FedEx; the seller ships |
+| 8 | Which shipping providers, and who enters shipping info? | USPS, UPS, FedEx; the buyer picks Standard or Express and pays the quoted rate, and the seller buys the label or enters tracking |
 | 9 | What can buyers and sellers see about each other? | Buyers see seller name, location, rating, and reviews; sellers see the buyer's name and shipping address |
 | 10 | Can sellers respond to ratings, and can admins remove reviews? | Not built |
 | 11 | Which reports matter most to admins and small businesses? | Sales, orders, payout, low stock; admin sales, commission, categories, top sellers |
@@ -281,7 +286,9 @@ These stand in until stakeholders confirm them:
 | Service fee | 8% of each sale, same for all sellers | `MarketStore.serviceFeeRate` in `CourtStreet/Model/MarketStore.swift` |
 | Prohibited-item terms | alcohol, beer, vape, firearm, weapon, replica, counterfeit, fake id, prescription | `ListingValidator.prohibitedTerms` in `CourtStreet/Model/MarketStore.swift` |
 | Logo | "CS" monogram on OU green | `Design/cs-logo.svg` and `CourtStreet/Design/CSLogo.swift` |
-| Shipping label prices | USPS $5.40, UPS $8.95, FedEx $9.60 | `Carrier.labelRate` in `CourtStreet/Model/Models.swift` |
+| Shipping rates | Zone (1–8) and weight tables approximating 2025–26 commercial rates for USPS Ground Advantage, USPS Priority Mail, UPS Ground, and FedEx Home Delivery. Production would use a rate API (EasyPost, Shippo, or the carriers). | `ShippingService` in `CourtStreet/Model/ShippingTax.swift` |
+| Sales tax | Combined state + average local rate per state (Tax Foundation, 2025), charged on items. Production would use a tax service (Avalara, Stripe Tax). | `USState.all` in `CourtStreet/Model/ShippingTax.swift` |
+| Item weights | Set per sample listing; new listings use a typical weight for their category | `Category.typicalWeight` in `CourtStreet/Model/Models.swift` |
 | Sample data | 7 sellers, 21 listings, sample orders, 2 seller applications, 7 accounts | `CourtStreet/Model/SampleData.swift` |
 
 ---
@@ -298,7 +305,7 @@ How the prototype maps it:
 | Buyer | The signed-in buyer in `MarketStore` |
 | Seller (Individual / Storefront) | `Seller`, with `kind: .individual` or `.business` |
 | Inventory item | `Listing` (with `stock` and `sku`) |
-| Sales record / checkout | `Order` and `OrderLine`. One checkout creates one order per seller. |
+| Sales record / checkout | `Order` and `OrderLine`. One checkout creates one order per seller, with its own shipping charge, carrier service, and sales tax. |
 | Payout | `Order.payout` (subtotal minus the service fee) |
 | Refund | Not modeled |
 
@@ -309,13 +316,14 @@ How the prototype maps it:
 A suggested 12–15 minute path through the app, following the course's guidance to tie screens to requirements:
 
 1. **Welcome (≈1 min):** show registration errors, then continue as **Buyer**.
-2. **Buyer flow (≈4 min):** Home → a featured collection → product → Add to cart → Checkout with Apple Pay → confirmation → Track order → rate a delivered order. Point out the $0.00 buyer fee and the carrier link.
+2. **Buyer flow (≈4 min):** Home → a featured collection → product (Shipping tab shows the estimate to your ZIP) → Add to cart → Checkout. In checkout, switch **Standard → Express** and edit the address (for example, change the state to Oregon) to show shipping and tax recalculating live. Pay with Apple Pay → confirmation → Track order → rate a delivered order. Point out the $0.00 marketplace fee and the carrier link.
 3. **Seller flow (≈4 min):** switch to **Seller** in Account. Overview → Sell. Submit an empty form to show blocking. Add a photo, title, and category, then use the **Listing assistant** and accept it. Submit to show automatic approval. Then list something that trips the policy check (for example, "Vintage beer sign") to show it going to admin review. Point out the fee and "You earn" box.
 4. **Admin flow (≈3 min):** switch to **Admin**. Overview: actual results versus the *Deferred · V2* AI card. Approvals: reject the flagged listing with a reason, then approve a seller application. Accounts: suspend an account.
 5. **Wrap-up (≈1 min):** Account → **Version 1 scope** screen, and changes made from feedback.
 
 **Before presenting:**
-- Run from Xcode's Simulator app on your Mac, not a streamed preview, for smooth animation. Make the window large enough to read over Teams.
+- Present from a real iPhone mirrored to the Mac (iPhone Mirroring app, or QuickTime with a cable), or from the Mac build (My Mac, Designed for iPad). Avoid a streamed simulator preview; it lags. Make the window large enough to read over Teams.
+- With a free Apple developer account, the app on your phone stops opening after 7 days. Reinstall with ⌘R the day before.
 - Relaunch the app right before presenting so the sample data starts fresh.
 - Request one AI suggestion beforehand so the on-device model is loaded.
 - Turn on Do Not Disturb.
@@ -340,13 +348,31 @@ Add them in Xcode under **Product → Scheme → Edit Scheme → Run → Argumen
 
 ---
 
+## Running on your own iPhone, iPad, or Mac
+
+**iPhone or iPad (free Apple ID works):**
+1. Plug the device into the Mac and tap **Trust**. On the device, turn on Settings → Privacy & Security → **Developer Mode** and let it restart.
+2. In Xcode, add your Apple ID under Settings → **Accounts**.
+3. Select the **CourtStreet** target → **Signing & Capabilities**, and set **Team** to your Personal Team. The repo has Edison's team selected, so teammates need to pick their own.
+4. Pick the device in the top device menu and press **⌘R**. The first time, approve the developer on the device: Settings → General → **VPN & Device Management**.
+
+Apps signed with a free account stop opening after 7 days; press ⌘R again to reinstall.
+
+**Mac:** choose **My Mac (Designed for iPad)** in the device menu and press ⌘R (Apple silicon Macs). The app opens in a resizable window with the iPad layout and sidebar.
+
+**Over Teams:** share the Mac app's window, or mirror your phone with the **iPhone Mirroring** app (or QuickTime → New Movie Recording → choose the iPhone, which needs a data cable).
+
+---
+
 ## Technical notes
 
 - **Language and frameworks:** Swift and SwiftUI, with Swift Charts for the dashboards and PhotosUI for picking photos. No third-party packages.
 - **AI listing help:** uses Apple's on-device language model (Foundation Models) when the device supports Apple Intelligence. Otherwise, or if the model takes longer than 7 seconds, the app uses a written template. The price range always comes from comparable listings in the sample data. Nothing is sent to a server.
 - **Native refresh rate:** `Info.plist` sets `CADisableMinimumFrameDurationOnPhone`, so animations can run at 120 Hz on ProMotion iPhones.
 - **State:** all data lives in memory in one shared `MarketStore` and resets on relaunch. The light/dark choice is saved.
-- **Why native iOS:** the memo calls for responsive web on phone, tablet, and desktop. The team chose a native iOS prototype for the demo; a production version would need a web front end or apps for other platforms.
+- **Shipping and tax:** `ShippingTax.swift` computes a distance zone from the seller's and buyer's state and ZIP, then prices each package from carrier rate tables by billable weight (packing adds 0.25 lb; carriers round up to the next pound). Delivery dates add the seller's handling days and the service's transit days, skipping weekends. Sales tax uses the ship-to state's combined rate.
+- **iPad and Mac layout:** screens use `ReadableScroll` to keep content at a comfortable width; listing grids add columns as the screen widens; tabs become a sidebar on iPad and Mac (`.sidebarAdaptable`).
+- **Why native iOS:** the memo calls for responsive web on phone, tablet, and desktop. The team chose a native prototype that runs on iPhone, iPad, and Mac for the demo; a production version would add a web front end for Android and Windows users.
 
 ---
 
@@ -355,9 +381,10 @@ Add them in Xcode under **Product → Scheme → Edit Scheme → Run → Argumen
 - No backend: no real accounts, payments, shipping labels, emails, or notifications
 - No MFA, buyer–seller messaging, refunds, or review moderation
 - Sign-in checks format only; any valid-looking email and password signs in as the sample buyer
-- On iPad, the iPhone layout stretches to fill the screen; it hasn't been tested there
+- Shipping rates and tax are estimates from built-in tables, not live carrier or tax-service quotes; shipping isn't taxed in any state
+- Delivery dates ignore holidays
 - Sample tracking numbers don't match real packages
-- The prototype hasn't been tested on a physical iPhone; testing was done in the iOS Simulator
+- No Android or web version (see [Technical notes](#technical-notes))
 
 ---
 
@@ -366,15 +393,23 @@ Add them in Xcode under **Product → Scheme → Edit Scheme → Run → Argumen
 ```
 CourtStreet/
   App/        App entry point and root navigation
-  Model/      Data models, shared store, sample data, listing validation, AI assistant
+  Model/      Data models, shared store, sample data, listing validation, AI assistant,
+              shipping and sales tax (ShippingTax.swift)
   Buyer/      Home, search, product, cart, checkout, orders
   Seller/     Dashboard, create listing, listings, fulfillment
   Admin/      Overview, approvals, accounts
   Shared/     Welcome and registration, account, shared components
   Design/     Theme colors, buttons, and the CS logo
 Design/       Logo source and screenshots
+docs/         Marketplace research (what eBay, Depop, Facebook Marketplace, etc. do well)
 Info.plist    ProMotion opt-in (merged with Xcode's generated settings)
 ```
+
+---
+
+## Marketplace research
+
+[docs/marketplace-research.md](docs/marketplace-research.md) compares eBay, Facebook Marketplace, Depop, Mercari, Vinted, Poshmark, Etsy, and OfferUp: what each does well, their fee models, and which ideas fit V1 versus later versions.
 
 ---
 

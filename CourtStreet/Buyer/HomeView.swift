@@ -13,6 +13,8 @@ struct BuyerTabs: View {
             Tab("Orders", systemImage: "shippingbox.fill", value: BuyerTab.orders) { OrdersView() }
             Tab("Account", systemImage: "person.crop.circle.fill", value: BuyerTab.account) { AccountView() }
         }
+        // Tab bar on iPhone; on iPad and Mac it can expand into a sidebar.
+        .tabViewStyle(.sidebarAdaptable)
     }
 }
 
@@ -27,7 +29,7 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            ReadableScroll(maxWidth: Layout.wide) {
                 VStack(alignment: .leading, spacing: 26) {
                     header
                     SearchFieldButton { store.buyerTab = .search }
@@ -119,7 +121,7 @@ struct HomeView: View {
 
     private var topSellers: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Top sellers near Court Street").padding(.horizontal)
+            SectionHeader(title: "Top-rated sellers").padding(.horizontal)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(store.sellers.sorted { $0.reviewCount > $1.reviewCount }.prefix(6)) { seller in
@@ -149,7 +151,7 @@ struct HomeView: View {
     private var allListings: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: category?.title ?? "All listings").padding(.horizontal)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
+            LazyVGrid(columns: Layout.listingColumns, spacing: 18) {
                 ForEach(filtered) { listing in
                     ListingCard(listing: listing)
                 }
@@ -204,7 +206,7 @@ struct CollectionView: View {
     var body: some View {
         let collection = SampleData.collections.first { $0.id == collectionID }
         let items = store.activeListings.filter { collection?.categories.contains($0.category) ?? false }
-        ScrollView {
+        ReadableScroll(maxWidth: Layout.wide) {
             VStack(alignment: .leading, spacing: 18) {
                 if let collection {
                     FeaturedCard(collection: collection)
@@ -214,7 +216,7 @@ struct CollectionView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
+                LazyVGrid(columns: Layout.listingColumns, spacing: 18) {
                     ForEach(items) { ListingCard(listing: $0) }
                 }
                 .padding(.horizontal)
@@ -234,7 +236,7 @@ struct StorefrontView: View {
     var body: some View {
         if let seller = store.seller(sellerID) {
             let items = store.listings(for: sellerID)
-            ScrollView {
+            ReadableScroll(maxWidth: Layout.wide) {
                 VStack(alignment: .leading, spacing: 20) {
                     ZStack(alignment: .bottomLeading) {
                         LinearGradient(colors: [seller.monogramColor, seller.monogramColor.opacity(0.55)],
@@ -266,7 +268,7 @@ struct StorefrontView: View {
                     .padding(.horizontal)
 
                     SectionHeader(title: "Listings (\(items.count))").padding(.horizontal)
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
+                    LazyVGrid(columns: Layout.listingColumns, spacing: 18) {
                         ForEach(items) { ListingCard(listing: $0) }
                     }
                     .padding(.horizontal)

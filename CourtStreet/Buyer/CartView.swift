@@ -12,7 +12,7 @@ struct CartView: View {
                     ContentUnavailableView {
                         Label("Your cart is empty", systemImage: "cart")
                     } description: {
-                        Text("Find something you love from sellers around Athens.")
+                        Text("Find something you love from independent sellers.")
                     } actions: {
                         Button("Browse listings") { store.buyerTab = .home }
                             .buttonStyle(.borderedProminent)
@@ -30,30 +30,31 @@ struct CartView: View {
         }
     }
 
-    private var groupedBySeller: [(seller: Seller, items: [(line: CartLine, listing: Listing)])] {
-        Dictionary(grouping: store.cartItems, by: { $0.listing.sellerID })
-            .compactMap { id, items in store.seller(id).map { ($0, items) } }
-            .sorted { $0.seller.name < $1.seller.name }
-    }
-
     private var cartContent: some View {
-        ScrollView {
+        ReadableScroll {
             VStack(spacing: 16) {
-                ForEach(groupedBySeller, id: \.seller.id) { group in
+                ForEach(store.cartShipments) { shipment in
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(spacing: 8) {
-                            SellerAvatar(seller: group.seller, size: 26)
-                            Text("Ships from \(group.seller.name)").font(.subheadline.weight(.semibold))
+                            SellerAvatar(seller: shipment.seller, size: 26)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(shipment.seller.name).font(.subheadline.weight(.semibold))
+                                Text("Ships from \(shipment.seller.location)").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text(shipment.quote.cost.usd).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                         }
-                        ForEach(group.items, id: \.line.id) { item in
+                        ForEach(shipment.items, id: \.line.id) { item in
                             CartLineRow(listing: item.listing, quantity: item.line.quantity)
-                            if item.line.id != group.items.last?.line.id { Divider() }
+                            if item.line.id != shipment.items.last?.line.id { Divider() }
                         }
                     }
                     .card()
                 }
 
-                SummaryCard(subtotal: store.cartSubtotal, shipping: store.cartShipping)
+                SummaryCard(subtotal: store.cartSubtotal, shipping: store.cartShipping,
+                            tax: store.cartTax, taxState: store.shippingAddress.state,
+                            note: "Estimated to \(store.deliveryArea)")
 
                 Text("Items from different sellers ship separately. You check out once.")
                     .font(.footnote)
@@ -67,6 +68,7 @@ struct CartView: View {
                 Text("Checkout · \(store.cartTotal.usd)")
             }
             .buttonStyle(.primary)
+            .frame(maxWidth: Layout.readable)
             .padding(.horizontal)
             .padding(.vertical, 10)
             .background(.bar)
@@ -111,13 +113,17 @@ private struct CartLineRow: View {
 struct SummaryCard: View {
     let subtotal: Double
     let shipping: Double
+    var tax: Double = 0
+    var taxState: String = ""
+    var note: String?
 
     var body: some View {
         VStack(spacing: 10) {
             row("Subtotal", subtotal.usd)
-            row("Shipping", shipping == 0 ? "Free / pickup" : shipping.usd)
+            row("Shipping", shipping == 0 ? "Free" : shipping.usd)
+            row("Estimated tax (\(SalesTax.label(for: taxState)))", tax.usd)
             HStack {
-                Text("Buyer fees")
+                Text("Marketplace fees")
                 Spacer()
                 Text("$0.00").foregroundStyle(Color.brand).fontWeight(.semibold)
             }
@@ -126,9 +132,13 @@ struct SummaryCard: View {
             HStack {
                 Text("Total").font(.headline)
                 Spacer()
-                Text((subtotal + shipping).usd).font(.title3.weight(.bold)).contentTransition(.numericText())
+                Text((subtotal + shipping + tax).usd).font(.title3.weight(.bold)).contentTransition(.numericText())
+            }
+            if let note {
+                Text(note).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
+        .animation(.smooth, value: shipping + tax)
         .card()
     }
 
@@ -154,7 +164,7 @@ struct CheckoutView: View {
 
     var body: some View {
         @Bindable var store = store
-        ScrollView {
+        ReadableScroll {
             VStack(spacing: 16) {
                 stepHeader
 
@@ -162,18 +172,21 @@ struct CheckoutView: View {
                     HStack {
                         Label("Ship to", systemImage: "mappin.circle.fill").font(.headline)
                         Spacer()
-                        Button(editingAddress ? "Done" : "Edit") { editingAddress.toggle() }
-                            .font(.subheadline.weight(.semibold))
+                        Button(editingAddress ? "Done" : "Edit") {
+                            withAnimation(.smooth) { editingAddress.toggle() }
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .disabled(editingAddress && !store.shippingAddress.isComplete)
                     }
                     if editingAddress {
-                        TextField("Address", text: $store.shippingAddress, axis: .vertical)
-                            .lineLimit(3...4)
-                            .textFieldStyle(.roundedBorder)
+                        AddressForm(address: $store.shippingAddress)
                     } else {
-                        Text(store.shippingAddress).foregroundStyle(.secondary)
+                        Text(store.shippingAddress.formatted).foregroundStyle(.secondary)
                     }
                 }
                 .card()
+
+                deliveryCard
 
                 VStack(alignment: .leading, spacing: 10) {
                     Label("Payment", systemImage: "creditcard.fill").font(.headline)
@@ -209,21 +222,13 @@ struct CheckoutView: View {
                 .card()
                 .sensoryFeedback(.selection, trigger: payment)
 
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("Items (\(store.cartCount))", systemImage: "bag.fill").font(.headline)
-                    ForEach(store.cartItems, id: \.line.id) { item in
-                        HStack(spacing: 10) {
-                            ProductArt(listing: item.listing, cornerRadius: 8).frame(width: 40, height: 40)
-                            Text(item.listing.title).font(.subheadline).lineLimit(1)
-                            Spacer()
-                            Text("×\(item.line.quantity)").foregroundStyle(.secondary)
-                            Text((item.listing.price * Double(item.line.quantity)).usd).font(.subheadline.weight(.semibold))
-                        }
-                    }
-                }
-                .card()
+                SummaryCard(subtotal: store.cartSubtotal, shipping: store.cartShipping,
+                            tax: store.cartTax, taxState: store.shippingAddress.state)
 
-                SummaryCard(subtotal: store.cartSubtotal, shipping: store.cartShipping)
+                Text("Sales tax is collected by the marketplace and sent to your state; it isn't a marketplace fee. Shipping is the carrier's rate for each seller's package, based on weight and distance.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding()
         }
@@ -243,7 +248,8 @@ struct CheckoutView: View {
             }
             .buttonStyle(PrimaryButtonStyle(tint: payment == .applePay ? .black : .brand))
             // Disabled while processing so a double tap can't create a duplicate order or charge.
-            .disabled(processing || store.cart.isEmpty)
+            .disabled(processing || store.cart.isEmpty || editingAddress || !store.shippingAddress.isComplete)
+            .frame(maxWidth: Layout.readable)
             .padding(.horizontal)
             .padding(.vertical, 10)
             .background(.bar)
@@ -251,6 +257,52 @@ struct CheckoutView: View {
         .fullScreenCover(isPresented: $showConfirmation, onDismiss: onFinished) {
             OrderConfirmationView(orders: placedOrders, payment: payment)
         }
+    }
+
+    private var deliveryCard: some View {
+        @Bindable var store = store
+        return VStack(alignment: .leading, spacing: 12) {
+            Label("Delivery", systemImage: "shippingbox.fill").font(.headline)
+            Picker("Delivery speed", selection: $store.deliverySpeed) {
+                ForEach(DeliverySpeed.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+
+            ForEach(store.cartShipments) { shipment in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(shipment.seller.name).font(.subheadline.weight(.semibold))
+                            Text("\(shipment.seller.location) → \(store.shippingAddress.city), \(store.shippingAddress.state)")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Text(shipment.quote.cost.usd).font(.subheadline.weight(.semibold).monospacedDigit())
+                            .contentTransition(.numericText())
+                    }
+                    ForEach(shipment.items, id: \.line.id) { item in
+                        HStack(spacing: 10) {
+                            ProductArt(listing: item.listing, cornerRadius: 8).frame(width: 36, height: 36)
+                            Text(item.listing.title).font(.subheadline).lineLimit(1)
+                            Spacer()
+                            Text("×\(item.line.quantity)").foregroundStyle(.secondary)
+                            Text((item.listing.price * Double(item.line.quantity)).usd).font(.subheadline)
+                        }
+                    }
+                    HStack(spacing: 6) {
+                        Image(systemName: "truck.box.fill").foregroundStyle(Color.brand)
+                        Text("\(shipment.quote.service.rawValue) · \(shipment.quote.billablePounds) lb · Zone \(shipment.quote.zone)")
+                    }
+                    .font(.caption)
+                    Text(shipment.quote.arrivalText).font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                }
+                .padding(12)
+                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+        }
+        .card()
+        .sensoryFeedback(.selection, trigger: store.deliverySpeed)
+        .animation(.smooth, value: store.deliverySpeed)
     }
 
     private var stepHeader: some View {
@@ -340,5 +392,51 @@ struct OrderConfirmationView: View {
         .background(Color.screenBackground)
         .sensoryFeedback(.success, trigger: appeared)
         .onAppear { appeared = true }
+    }
+}
+
+/// Structured shipping address; shipping rates and sales tax update as the state and ZIP change.
+struct AddressForm: View {
+    @Binding var address: PostalAddress
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TextField("Full name", text: $address.name)
+                .textContentType(.name)
+            TextField("Street address", text: $address.street)
+                .textContentType(.fullStreetAddress)
+            TextField("City", text: $address.city)
+                .textContentType(.addressCity)
+            HStack(spacing: 10) {
+                Picker("State", selection: $address.state) {
+                    ForEach(USState.all) { Text("\($0.name) (\($0.code))").tag($0.code) }
+                }
+                .pickerStyle(.menu)
+                .tint(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 2)
+                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+                TextField("ZIP", text: $address.zip)
+                    .keyboardType(.numberPad)
+                    .textContentType(.postalCode)
+                    .frame(width: 110)
+                    .onChange(of: address.zip) { _, new in
+                        let digits = String(new.filter(\.isNumber).prefix(5))
+                        if digits != new { address.zip = digits }
+                    }
+            }
+            if !address.isComplete {
+                ForEach(address.problems, id: \.self) { problem in
+                    Label(problem, systemImage: "exclamationmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            } else {
+                Label("Tax: \(SalesTax.label(for: address.state)) · rates update live", systemImage: "checkmark.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(Color.brand)
+            }
+        }
+        .textFieldStyle(.roundedBorder)
     }
 }

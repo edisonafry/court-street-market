@@ -36,7 +36,7 @@ struct CreateListingView: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-            ScrollView {
+            ReadableScroll {
                 VStack(alignment: .leading, spacing: 18) {
                     Color.clear.frame(height: 0).id("top")
                     if let reason = editing?.status.reason, editing?.status.isRejected == true {
@@ -77,6 +77,7 @@ struct CreateListingView: View {
                 }
                 .buttonStyle(.primary)
                 .modifier(Shake(animatableData: CGFloat(shake)))
+                .frame(maxWidth: Layout.readable)
                 .padding(.horizontal)
                 .padding(.vertical, 10)
                 .background(.bar)

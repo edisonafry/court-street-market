@@ -72,6 +72,20 @@ enum Category: String, CaseIterable, Identifiable {
         case .furniture: [Color(hex: 0x8E6E53), Color(hex: 0x4B3526)]
         }
     }
+
+    /// Typical packed weight in pounds, used when a seller doesn't enter one.
+    var typicalWeight: Double {
+        switch self {
+        case .apparel: 1.2
+        case .books: 1.8
+        case .electronics: 2.0
+        case .home: 3.5
+        case .bags: 1.8
+        case .outdoor: 3.0
+        case .art: 2.5
+        case .furniture: 35
+        }
+    }
 }
 
 enum Condition: String, CaseIterable, Identifiable {
@@ -141,7 +155,8 @@ struct Listing: Identifiable, Equatable {
     var rating: Double
     var reviewCount: Int
     var shipsInDays: Int
-    var shippingCost: Double
+    /// Shipping weight in pounds, used for carrier rate quotes.
+    var weightLb: Double
     var aiAssisted: Bool = false
 
     var isPurchasable: Bool { status == .active && stock > 0 }
@@ -152,7 +167,9 @@ struct Seller: Identifiable, Equatable {
     var name: String
     var kind: SellerKind
     var tagline: String
+    /// "City, ST"
     var location: String
+    var zip: String
     var rating: Double
     var reviewCount: Int
     var verified: Bool
@@ -161,8 +178,10 @@ struct Seller: Identifiable, Equatable {
     var monogramColor: Color
 
     var initials: String {
-        name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
+        name.split(separator: " ").compactMap(\.first).filter(\.isLetter).prefix(2).map(String.init).joined()
     }
+
+    var state: String { location.components(separatedBy: ", ").last ?? "" }
 }
 
 struct Review: Identifiable, Equatable {
@@ -307,9 +326,26 @@ struct Order: Identifiable, Equatable {
     var trackingNumber: String?
     var labelPurchased = false
     var review: Review?
+    /// Sales tax collected by the marketplace and passed to the state; not part of the seller's payout.
+    var tax: Double = 0
+    var shippingService: ShippingService?
+    var shippingZone: Int?
+    var billablePounds: Int?
+
+    /// What a label from this carrier costs for this package; matches what the buyer paid for the quoted carrier.
+    func labelPrice(_ carrier: Carrier) -> Double {
+        guard let zone = shippingZone, let pounds = billablePounds else { return carrier.labelRate }
+        if let service = shippingService, service.carrier == carrier { return shipping }
+        let service: ShippingService = switch carrier {
+        case .usps: .uspsGround
+        case .ups: .upsGround
+        case .fedex: .fedexHome
+        }
+        return service.cost(zone: zone, billablePounds: pounds)
+    }
 
     var subtotal: Double { lines.reduce(0) { $0 + $1.total } }
-    var total: Double { subtotal + shipping }
+    var total: Double { subtotal + shipping + tax }
     var serviceFee: Double { (subtotal * MarketStore.serviceFeeRate * 100).rounded() / 100 }
     var payout: Double { subtotal - serviceFee }
     var itemCount: Int { lines.reduce(0) { $0 + $1.quantity } }

@@ -76,6 +76,6 @@ struct CSWordmark: View {
 #Preview {
     VStack(spacing: 24) {
         CSLogo(size: 120)
-        CSWordmark(subtitle: "Athens, Ohio")
+        CSWordmark(subtitle: "Marketplace")
     }
 }

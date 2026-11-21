@@ -18,7 +18,7 @@ struct ProductDetailView: View {
     var body: some View {
         if let listing = store.listing(listingID) {
             let seller = store.seller(listing.sellerID)
-            ScrollView {
+            ReadableScroll {
                 VStack(spacing: 0) {
                     hero(listing)
                     content(listing, seller: seller)
@@ -138,7 +138,13 @@ struct ProductDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 case .shipping:
                     VStack(alignment: .leading, spacing: 12) {
-                        infoRow("shippingbox", listing.shippingCost == 0 ? "Local pickup in Athens" : "\(listing.shippingCost.usd) shipping")
+                        if let quote = store.shippingQuote(for: listing) {
+                            infoRow("shippingbox", "\(quote.cost.usd) to \(store.shippingAddress.zip) via \(quote.service.rawValue)")
+                            infoRow("calendar", quote.arrivalText)
+                        }
+                        if let seller {
+                            infoRow("mappin.and.ellipse", "Ships from \(seller.location) · \(listing.weightLb.formatted(.number.precision(.fractionLength(0...1)))) lb")
+                        }
                         infoRow("clock", "Ships within \(listing.shipsInDays) business days")
                         infoRow("location", "Tracking provided by USPS, UPS, or FedEx")
                         infoRow("arrow.uturn.backward", "Returns accepted within 14 days")
@@ -218,6 +224,7 @@ struct ProductDetailView: View {
             .buttonStyle(.primary)
             .disabled(!listing.isPurchasable || store.role != .buyer)
         }
+        .frame(maxWidth: Layout.readable)
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 6)

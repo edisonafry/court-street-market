@@ -15,7 +15,7 @@ struct WelcomeView: View {
     var body: some View {
         ZStack {
             background
-            ScrollView {
+            ReadableScroll(maxWidth: 520) {
                 VStack(spacing: 28) {
                     Spacer(minLength: 40)
                     VStack(spacing: 14) {
@@ -26,7 +26,7 @@ struct WelcomeView: View {
                         Text("Court Street Market")
                             .font(.system(size: 34, weight: .bold, design: .serif))
                             .foregroundStyle(.white)
-                        Text("Buy and sell with your neighbors in Athens")
+                        Text("Buy and sell with independent sellers, anywhere")
                             .font(.body)
                             .foregroundStyle(.white.opacity(0.8))
                     }

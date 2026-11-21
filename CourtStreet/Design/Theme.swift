@@ -105,3 +105,34 @@ struct CardModifier: ViewModifier {
 extension View {
     func card(padding: CGFloat = 16) -> some View { modifier(CardModifier(padding: padding)) }
 }
+
+// MARK: - iPad and Mac layout
+
+/// A vertical ScrollView that keeps its content at a comfortable width on iPad and Mac.
+/// On iPhone the content is narrower than `maxWidth`, so nothing changes there.
+struct ReadableScroll<Content: View>: View {
+    var maxWidth: CGFloat = Layout.readable
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView {
+            content
+                .frame(maxWidth: maxWidth)
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+enum Layout {
+    /// Forms, checkout, detail screens.
+    static let readable: CGFloat = 720
+    /// Browsing grids and dashboards.
+    static let wide: CGFloat = 1180
+
+    /// Listing grid: two columns on iPhone, more as the screen widens.
+    static let listingColumns = [GridItem(.adaptive(minimum: 160, maximum: 260), spacing: 14)]
+    /// Stat tiles: two across on iPhone, four across on iPad and Mac so the row always fills.
+    static func statColumns(_ sizeClass: UserInterfaceSizeClass?) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 12), count: sizeClass == .regular ? 4 : 2)
+    }
+}

@@ -16,22 +16,26 @@ enum SampleData {
                            symbols: ["backpack.fill", "mug.fill", "lamp.desk.fill"],
                            gradient: [Color(hex: 0x00694E), Color(hex: 0x00402F)],
                            categories: [.bags, .home]),
-        FeaturedCollection(id: "campus", title: "Back on campus",
+        FeaturedCollection(id: "campus", title: "Back to school",
                            subtitle: "Textbooks, calculators, and gear for class",
                            symbols: ["books.vertical.fill", "headphones", "plus.forwardslash.minus"],
                            gradient: [Color(hex: 0x51627E), Color(hex: 0x1F2736)],
                            categories: [.books, .electronics]),
-        FeaturedCollection(id: "makers", title: "Made in Athens",
+        FeaturedCollection(id: "makers", title: "Small-batch makers",
                            subtitle: "Ceramics, prints, and handmade goods",
                            symbols: ["paintpalette.fill", "leaf.fill", "photo.artframe"],
                            gradient: [Color(hex: 0x9A6A9E), Color(hex: 0x4A2A52)],
                            categories: [.art]),
-        FeaturedCollection(id: "moving", title: "Apartment move-in",
-                           subtitle: "Furniture and home goods near Court Street",
+        FeaturedCollection(id: "moving", title: "Moving in",
+                           subtitle: "Furniture and home goods for a new place",
                            symbols: ["sofa.fill", "chair.lounge.fill", "refrigerator.fill"],
                            gradient: [Color(hex: 0xD47A5A), Color(hex: 0x7C3524)],
                            categories: [.furniture, .home]),
     ]
+
+    /// The sample buyer's default shipping address.
+    static let buyerAddress = PostalAddress(name: "Victor Alvarez", street: "2150 N Lincoln Ave, Apt 3",
+                                            city: "Chicago", state: "IL", zip: "60614")
 
     struct Seed {
         var sellers: [Seller]
@@ -45,86 +49,87 @@ enum SampleData {
 
     static func make() -> Seed {
         let northline = Seller(id: UUID(), name: "Northline Goods", kind: .business,
-                               tagline: "Bags and everyday carry, sewn in Athens", location: "Athens, OH",
+                               tagline: "Bags and everyday carry, sewn in small batches", location: "Portland, OR", zip: "97214",
                                rating: 4.8, reviewCount: 132, verified: true, joined: .daysAgo(640),
                                monogramColor: Color(hex: 0x7D6A49))
         let threads = Seller(id: UUID(), name: "Uptown Threads", kind: .business,
-                             tagline: "Vintage and screen-printed apparel", location: "Athens, OH",
+                             tagline: "Vintage and screen-printed apparel", location: "Brooklyn, NY", zip: "11211",
                              rating: 4.7, reviewCount: 88, verified: true, joined: .daysAgo(410),
                              monogramColor: Color(hex: 0x0E4F40))
         let books = Seller(id: UUID(), name: "Mill Street Books", kind: .business,
-                           tagline: "Used textbooks and local authors", location: "Athens, OH",
+                           tagline: "Used textbooks and independent authors", location: "Ann Arbor, MI", zip: "48104",
                            rating: 4.9, reviewCount: 214, verified: true, joined: .daysAgo(900),
                            monogramColor: Color(hex: 0x7A4A22))
-        let ceramics = Seller(id: UUID(), name: "Hocking Valley Ceramics", kind: .business,
-                              tagline: "Wheel-thrown stoneware", location: "Nelsonville, OH",
+        let ceramics = Seller(id: UUID(), name: "Kiln & Co. Ceramics", kind: .business,
+                              tagline: "Wheel-thrown stoneware", location: "Asheville, NC", zip: "28801",
                               rating: 5.0, reviewCount: 47, verified: true, joined: .daysAgo(300),
                               monogramColor: Color(hex: 0x52305A))
         let cycle = Seller(id: UUID(), name: "Ridge Cycle Co.", kind: .business,
-                           tagline: "Refurbished bikes and outdoor gear", location: "Athens, OH",
+                           tagline: "Refurbished bikes and outdoor gear", location: "Denver, CO", zip: "80205",
                            rating: 4.6, reviewCount: 63, verified: true, joined: .daysAgo(520),
                            monogramColor: Color(hex: 0x34491A))
         let jordan = Seller(id: UUID(), name: "Jordan P.", kind: .individual,
-                            tagline: "Graduating senior clearing out", location: "Athens, OH",
+                            tagline: "Graduating senior clearing out", location: "Austin, TX", zip: "78705",
                             rating: 4.9, reviewCount: 12, verified: false, joined: .daysAgo(200),
                             monogramColor: Color(hex: 0x232C3D))
         let avery = Seller(id: UUID(), name: "Avery K.", kind: .individual,
-                           tagline: "Apartment move-out sale", location: "Athens, OH",
+                           tagline: "Apartment move-out sale", location: "Columbus, OH", zip: "43201",
                            rating: 4.7, reviewCount: 9, verified: false, joined: .daysAgo(120),
                            monogramColor: Color(hex: 0x8C3F2B))
+        let sellers = [northline, threads, books, ceramics, cycle, jordan, avery]
 
         func item(_ title: String, _ price: Double, _ cat: Category, _ cond: Condition, _ seller: Seller,
                   _ symbol: String, stock: Int = 1, sku: String? = nil, days: Double, rating: Double = 4.8,
-                  reviews: Int = 0, ship: Double = 4.99, status: ListingStatus = .active, _ details: String) -> Listing {
+                  reviews: Int = 0, lb: Double, status: ListingStatus = .active, _ details: String) -> Listing {
             Listing(id: UUID(), title: title, price: price, category: cat, condition: cond, details: details,
                     sellerID: seller.id, stock: stock, sku: sku, symbol: symbol, photo: nil, status: status,
                     createdAt: .daysAgo(days), rating: rating, reviewCount: reviews, shipsInDays: 2,
-                    shippingCost: ship)
+                    weightLb: lb)
         }
 
-        let daypack = item("Canvas daypack", 48, .bags, .new, northline, "backpack.fill", stock: 12, sku: "NLG-DP-SND", days: 0.3, rating: 4.9, reviews: 32,
-                           "Cotton canvas, 18 L, padded laptop sleeve. Sewn in Athens with a water-resistant lining and leather pulls.")
-        let tote = item("Waxed market tote", 36, .bags, .new, northline, "bag.fill", stock: 2, sku: "NLG-TT-OLV", days: 4, rating: 4.8, reviews: 19,
+        let daypack = item("Canvas daypack", 48, .bags, .new, northline, "backpack.fill", stock: 12, sku: "NLG-DP-SND", days: 0.3, rating: 4.9, reviews: 32, lb: 2.4,
+                           "Cotton canvas, 18 L, padded laptop sleeve. Water-resistant lining and leather pulls.")
+        let tote = item("Waxed market tote", 36, .bags, .new, northline, "bag.fill", stock: 2, sku: "NLG-TT-OLV", days: 4, rating: 4.8, reviews: 19, lb: 1.6,
                         "Waxed canvas tote with an interior pocket and reinforced handles. Olive.")
-        let wallet = item("Leather card wallet", 22, .bags, .new, northline, "wallet.pass.fill", stock: 9, sku: "NLG-WL-BRN", days: 9, rating: 4.7, reviews: 41,
+        let wallet = item("Leather card wallet", 22, .bags, .new, northline, "wallet.pass.fill", stock: 9, sku: "NLG-WL-BRN", days: 9, rating: 4.7, reviews: 41, lb: 0.3,
                           "Slim vegetable-tanned leather wallet with four card slots.")
-        let sling = item("Ripstop sling bag", 30, .bags, .new, northline, "bag.fill", stock: 0, sku: "NLG-SL-BLK", days: 14, rating: 4.6, reviews: 11,
+        let sling = item("Ripstop sling bag", 30, .bags, .new, northline, "bag.fill", stock: 0, sku: "NLG-SL-BLK", days: 14, rating: 4.6, reviews: 11, lb: 1.0,
                          status: .rejected(reason: "Photo doesn't match the description. Please upload a photo of the sling bag."),
                          "Lightweight ripstop sling with a hidden back pocket.")
-        let crewneck = item("Green crewneck sweatshirt", 34, .apparel, .new, threads, "tshirt.fill", stock: 6, days: 1, rating: 4.8, reviews: 27,
-                            "Heavyweight fleece crewneck in forest green. Screen-printed in Athens.")
-        let denim = item("Vintage denim jacket", 45, .apparel, .used, avery, "hanger", days: 2, rating: 4.7, reviews: 3,
+        let crewneck = item("Green crewneck sweatshirt", 34, .apparel, .new, threads, "tshirt.fill", stock: 6, days: 1, rating: 4.8, reviews: 27, lb: 1.4,
+                            "Heavyweight fleece crewneck in forest green. Screen-printed in house.")
+        let denim = item("Vintage denim jacket", 45, .apparel, .used, avery, "hanger", days: 2, rating: 4.7, reviews: 3, lb: 2.0,
                          "Broken-in 90s denim jacket, men's medium. No rips or stains.")
-        let accounting = item("Intro to Financial Accounting, 4th ed.", 40, .books, .used, books, "book.closed.fill", stock: 3, days: 3, rating: 4.9, reviews: 56, ship: 3.99,
-                              "Required for ACCT 1010. Light highlighting in the first three chapters.")
-        let poetry = item("Appalachian poetry collection", 12, .books, .likeNew, books, "text.book.closed.fill", stock: 4, days: 6, rating: 5.0, reviews: 8, ship: 3.99,
-                          "Paperback anthology of regional poets. Like new.")
-        let headphones = item("Noise-cancelling headphones", 120, .electronics, .used, jordan, "headphones", days: 1.5, rating: 4.9, reviews: 4,
+        let accounting = item("Intro to Financial Accounting, 4th ed.", 40, .books, .used, books, "book.closed.fill", stock: 3, days: 3, rating: 4.9, reviews: 56, lb: 3.2,
+                              "Common intro accounting text. Light highlighting in the first three chapters.")
+        let poetry = item("Contemporary poetry anthology", 12, .books, .likeNew, books, "text.book.closed.fill", stock: 4, days: 6, rating: 5.0, reviews: 8, lb: 0.8,
+                          "Paperback anthology of contemporary American poets. Like new.")
+        let headphones = item("Noise-cancelling headphones", 120, .electronics, .used, jordan, "headphones", days: 1.5, rating: 4.9, reviews: 4, lb: 1.5,
                               "Over-ear wireless headphones with case and cable. Battery still lasts all day.")
-        let calculator = item("TI-84 Plus graphing calculator", 55, .electronics, .used, jordan, "plus.forwardslash.minus", days: 5, rating: 4.9, reviews: 4,
+        let calculator = item("TI-84 Plus graphing calculator", 55, .electronics, .used, jordan, "plus.forwardslash.minus", days: 5, rating: 4.9, reviews: 4, lb: 0.9,
                               "Works perfectly, includes cover and fresh batteries.")
-        let fridge = item("Compact mini fridge", 70, .home, .used, avery, "refrigerator.fill", days: 2.5, rating: 4.7, reviews: 3, ship: 0,
-                          "3.1 cu ft with freezer compartment. Local pickup only near Court Street.")
-        let lamp = item("Adjustable desk lamp", 25, .home, .likeNew, avery, "lamp.desk.fill", days: 7, rating: 4.7, reviews: 3,
+        let fridge = item("Compact mini fridge", 70, .home, .used, avery, "refrigerator.fill", days: 2.5, rating: 4.7, reviews: 3, lb: 42,
+                          "3.1 cu ft with freezer compartment. Ships boxed and padded.")
+        let lamp = item("Adjustable desk lamp", 25, .home, .likeNew, avery, "lamp.desk.fill", days: 7, rating: 4.7, reviews: 3, lb: 3.0,
                         "LED desk lamp with three brightness levels and a USB port.")
-        let mugs = item("Stoneware mug set (4)", 32, .home, .new, ceramics, "mug.fill", stock: 5, days: 0.8, rating: 5.0, reviews: 22,
+        let mugs = item("Stoneware mug set (4)", 32, .home, .new, ceramics, "mug.fill", stock: 5, days: 0.8, rating: 5.0, reviews: 22, lb: 6.5,
                         "Four 12 oz mugs glazed in river green. Dishwasher safe.")
-        let planter = item("Hand-thrown planter", 28, .art, .new, ceramics, "leaf.fill", stock: 7, days: 3.5, rating: 5.0, reviews: 15,
+        let planter = item("Hand-thrown planter", 28, .art, .new, ceramics, "leaf.fill", stock: 7, days: 3.5, rating: 5.0, reviews: 15, lb: 4.0,
                            "Speckled stoneware planter with drainage hole and saucer.")
-        let print = item("Court Street letterpress print", 18, .art, .new, ceramics, "photo.artframe", stock: 10, days: 8, rating: 4.9, reviews: 10, ship: 2.99,
-                         "8×10 letterpress print of uptown Athens on cotton paper.")
-        let bike = item("Refurbished hybrid bike", 180, .outdoor, .used, cycle, "bicycle", stock: 2, days: 1.2, rating: 4.6, reviews: 18, ship: 0,
-                        "Tuned up with new tires and brake pads. 54 cm frame. Pickup at the shop.")
-        let hammock = item("Packable camping hammock", 30, .outdoor, .new, cycle, "tent.fill", stock: 8, days: 10, rating: 4.5, reviews: 9,
-                           "Parachute nylon hammock with tree straps. Great for Strouds Run.")
-        let armchair = item("Mid-century armchair", 85, .furniture, .used, avery, "chair.lounge.fill", days: 4.5, rating: 4.7, reviews: 3, ship: 0,
-                            "Walnut frame with green upholstery. Local pickup.")
-        let shelf = item("Five-shelf bookcase", 60, .furniture, .used, jordan, "cabinet.fill", days: 6.5, rating: 4.9, reviews: 4, ship: 0,
-                         "Sturdy laminate bookcase, easy to disassemble.")
-        let barCart = item("Brass bar cart", 65, .furniture, .used, jordan, "cabinet.fill", days: 0.2, rating: 0, reviews: 0, ship: 0,
+        let print = item("Main Street letterpress print", 18, .art, .new, ceramics, "photo.artframe", stock: 10, days: 8, rating: 4.9, reviews: 10, lb: 0.6,
+                         "8×10 letterpress print of a classic downtown storefront on cotton paper.")
+        let bike = item("Refurbished hybrid bike", 180, .outdoor, .used, cycle, "bicycle", stock: 2, days: 1.2, rating: 4.6, reviews: 18, lb: 32,
+                        "Tuned up with new tires and brake pads. 54 cm frame. Ships 85% assembled.")
+        let hammock = item("Packable camping hammock", 30, .outdoor, .new, cycle, "tent.fill", stock: 8, days: 10, rating: 4.5, reviews: 9, lb: 1.6,
+                           "Parachute nylon hammock with tree straps. Packs down to the size of a water bottle.")
+        let armchair = item("Mid-century armchair", 85, .furniture, .used, avery, "chair.lounge.fill", days: 4.5, rating: 4.7, reviews: 3, lb: 38,
+                            "Walnut frame with green upholstery. Ships freight-wrapped.")
+        let shelf = item("Five-shelf bookcase", 60, .furniture, .used, jordan, "cabinet.fill", days: 6.5, rating: 4.9, reviews: 4, lb: 45,
+                         "Sturdy laminate bookcase, ships flat-packed.")
+        let barCart = item("Brass bar cart", 65, .furniture, .used, jordan, "cabinet.fill", days: 0.2, rating: 0, reviews: 0, lb: 30,
                            status: .pendingReview(reason: "Possible prohibited item: “alcohol”"),
                            "Two-tier brass cart. Comes with a set of alcohol glasses and a bottle opener.")
-        let jersey = item("Replica football jersey", 25, .apparel, .used, avery, "tshirt.fill", days: 0.1, rating: 0, reviews: 0,
+        let jersey = item("Replica football jersey", 25, .apparel, .used, avery, "tshirt.fill", days: 0.1, rating: 0, reviews: 0, lb: 0.8,
                           status: .pendingReview(reason: "Possible prohibited item: “replica”"),
                           "Replica jersey, size large. Worn twice.")
 
@@ -133,40 +138,56 @@ enum SampleData {
 
         let reviewPool: [Review] = [
             Review(author: "Maya R.", stars: 5, comment: "Exactly as described and shipped the next day.", date: .daysAgo(3)),
-            Review(author: "Chris T.", stars: 5, comment: "Met up on Court Street, super easy.", date: .daysAgo(8)),
+            Review(author: "Chris T.", stars: 5, comment: "Packed really carefully and arrived early.", date: .daysAgo(8)),
             Review(author: "Sam L.", stars: 4, comment: "Great quality. Took a few days to ship.", date: .daysAgo(15)),
         ]
         var reviews: [UUID: [Review]] = [:]
-        for s in [northline, threads, books, ceramics, cycle, jordan, avery] { reviews[s.id] = reviewPool }
+        for s in sellers { reviews[s.id] = reviewPool }
 
-        func line(_ l: Listing, qty: Int = 1) -> OrderLine {
-            OrderLine(listingID: l.id, title: l.title, price: l.price, quantity: qty, symbol: l.symbol, category: l.category)
+        /// Builds a past order with shipping and tax worked out the same way checkout does.
+        func order(_ number: String, to address: PostalAddress, from seller: Seller, _ items: [(Listing, Int)],
+                   payment: PaymentMethod, daysAgo: Double, status: OrderStatus,
+                   tracking: String? = nil, labelPurchased: Bool = false) -> Order {
+            let lines = items.map { l, qty in
+                OrderLine(listingID: l.id, title: l.title, price: l.price, quantity: qty, symbol: l.symbol, category: l.category)
+            }
+            let weight = items.reduce(0) { $0 + $1.0.weightLb * Double($1.1) }
+            let placed = Date.daysAgo(daysAgo)
+            let quote = ShippingCalculator.quote(weight: weight, fromState: seller.state, fromZIP: seller.zip,
+                                                 to: address, speed: .standard, handlingDays: 2, now: placed)
+            var o = Order(id: UUID(), number: number, buyerName: address.name, sellerID: seller.id, lines: lines,
+                          shipping: quote.cost, payment: payment, address: address.formatted, placedAt: placed,
+                          status: status, carrier: status == .placed ? nil : quote.service.carrier,
+                          trackingNumber: tracking, labelPurchased: labelPurchased)
+            o.tax = SalesTax.amount(on: lines.reduce(0) { $0 + $1.total }, state: address.state)
+            o.shippingService = quote.service
+            o.shippingZone = quote.zone
+            o.billablePounds = quote.billablePounds
+            return o
         }
 
-        let buyerAddress = "Victor Alvarez\n12 Court St, Apt 3\nAthens, OH 45701"
+        let alex = PostalAddress(name: "Alex Morgan", street: "418 N 36th St", city: "Seattle", state: "WA", zip: "98103")
+        let jamie = PostalAddress(name: "Jamie Lee", street: "2930 University Ave", city: "San Diego", state: "CA", zip: "92104")
+        let priya = PostalAddress(name: "Priya Shah", street: "1600 S Congress Ave", city: "Austin", state: "TX", zip: "78704")
+        let noah = PostalAddress(name: "Noah Kim", street: "77 Harvard Ave", city: "Boston", state: "MA", zip: "02134")
+
         let orders: [Order] = [
-            Order(id: UUID(), number: "CS-1044", buyerName: "Victor Alvarez", sellerID: cycle.id, lines: [line(hammock)],
-                  shipping: 4.99, payment: .applePay, address: buyerAddress, placedAt: .daysAgo(2), status: .shipped,
-                  carrier: .ups, trackingNumber: "1Z84Y61W0372654190"),
-            Order(id: UUID(), number: "CS-1038", buyerName: "Victor Alvarez", sellerID: books.id, lines: [line(accounting)],
-                  shipping: 3.99, payment: .card, address: buyerAddress, placedAt: .daysAgo(9), status: .delivered,
-                  carrier: .usps, trackingNumber: "9400111202555842761234"),
-            Order(id: UUID(), number: "CS-1042", buyerName: "Alex Morgan", sellerID: northline.id, lines: [line(daypack)],
-                  shipping: 4.99, payment: .card, address: "Alex Morgan\n45 Mill St\nAthens, OH 45701", placedAt: .daysAgo(0.6), status: .placed),
-            Order(id: UUID(), number: "CS-1040", buyerName: "Jamie Lee", sellerID: northline.id, lines: [line(wallet, qty: 2)],
-                  shipping: 4.99, payment: .paypal, address: "Jamie Lee\n8 Union St\nAthens, OH 45701", placedAt: .daysAgo(1.4), status: .placed),
-            Order(id: UUID(), number: "CS-1036", buyerName: "Priya Shah", sellerID: northline.id, lines: [line(tote)],
-                  shipping: 4.99, payment: .applePay, address: "Priya Shah\n101 Richland Ave\nAthens, OH 45701", placedAt: .daysAgo(2.2), status: .placed),
-            Order(id: UUID(), number: "CS-1029", buyerName: "Noah Kim", sellerID: northline.id, lines: [line(daypack)],
-                  shipping: 4.99, payment: .card, address: "Noah Kim\n22 Stewart St\nAthens, OH 45701", placedAt: .daysAgo(6), status: .delivered,
-                  carrier: .usps, trackingNumber: "9400111202555842760987", labelPurchased: true),
+            order("CS-1044", to: buyerAddress, from: cycle, [(hammock, 1)], payment: .applePay, daysAgo: 2,
+                  status: .shipped, tracking: "9400111202555842769921"),
+            order("CS-1038", to: buyerAddress, from: books, [(accounting, 1)], payment: .card, daysAgo: 9,
+                  status: .delivered, tracking: "9400111202555842761234"),
+            order("CS-1042", to: alex, from: northline, [(daypack, 1)], payment: .card, daysAgo: 0.6, status: .placed),
+            order("CS-1040", to: jamie, from: northline, [(wallet, 2)], payment: .paypal, daysAgo: 1.4, status: .placed),
+            order("CS-1036", to: priya, from: northline, [(tote, 1)], payment: .applePay, daysAgo: 2.2, status: .placed),
+            order("CS-1029", to: noah, from: northline, [(daypack, 1)], payment: .card, daysAgo: 6, status: .delivered,
+                  tracking: "9400111202555842760987", labelPurchased: true),
         ]
 
         let applications = [
-            SellerApplication(businessName: "Field & Form", category: "Handmade home goods", location: "Nelsonville, OH",
+            SellerApplication(businessName: "Field & Form", category: "Handmade home goods", location: "Santa Fe, NM",
                               submitted: .daysAgo(1), identityVerified: true, bankVerified: false,
                               note: "Bank account name doesn't match the business name."),
-            SellerApplication(businessName: "Campus Kicks", category: "Sneakers and streetwear", location: "Athens, OH",
+            SellerApplication(businessName: "Campus Kicks", category: "Sneakers and streetwear", location: "Atlanta, GA",
                               submitted: .daysAgo(2), identityVerified: false, bankVerified: true,
                               note: "ID document photo was unreadable."),
         ]
@@ -181,8 +202,8 @@ enum SampleData {
             UserAccount(name: "Mill Street Books", email: "orders@millstreet.example", type: "Small business", joined: .daysAgo(900), orders: 640, reports: 0),
         ]
 
-        return Seed(sellers: [northline, threads, books, ceramics, cycle, jordan, avery], listings: listings,
-                      reviews: reviews, orders: orders, applications: applications, accounts: accounts,
-                      currentSellerID: northline.id)
+        return Seed(sellers: sellers, listings: listings,
+                    reviews: reviews, orders: orders, applications: applications, accounts: accounts,
+                    currentSellerID: northline.id)
     }
 }
