@@ -366,7 +366,7 @@ struct ListingCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(listing.title)
                         .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
+                        .lineLimit(2, reservesSpace: true)
                     Text(store.seller(listing.sellerID)?.name ?? "")
                         .font(.caption)
                         .foregroundStyle(.secondary)

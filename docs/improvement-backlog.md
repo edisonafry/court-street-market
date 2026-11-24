@@ -7,8 +7,10 @@ People can add items too. Use the same format and put the most valuable ones fir
 ## Open
 
 
-- [ ] **Listing card titles reserve two lines** (accessibility) — `CourtStreet/Shared/Components.swift`, the `ListingCard` title `Text(listing.title)` (about line 367, currently `.lineLimit(1)`). One line cuts off most titles at larger text sizes. Change it to `.lineLimit(2, reservesSpace: true)` so every card keeps the same title height and the prices line up across a grid row. Done when: a long title shows both lines at the largest accessibility text size, and prices line up across a row of cards on iPhone and iPad.
 - [ ] **Seller cards on Home grow with large text** (accessibility) — `CourtStreet/Buyer/HomeView.swift`, the seller card in the horizontal row (about lines 128 to 142). The fixed `.frame(width: 108)` on the card and `.frame(width: 84)` on the name clip the rating line at accessibility sizes. Change the card to `.frame(minWidth: 108)` and the name to `.frame(maxWidth: 84)`. Done when: at the largest accessibility text size, each Home seller card shows its full name and rating without clipping, and at default size the cards look the same as before.
+- [ ] **Welcome title scales with Dynamic Type** (accessibility) — `CourtStreet/Shared/WelcomeView.swift`, the "Court Street Market" title (about line 27, currently `.font(.system(size: 34, weight: .bold, design: .serif))`, which never grows). Replace it with `.font(.largeTitle.weight(.bold)).fontDesign(.serif)` and keep the text centered and allowed to wrap. The default largeTitle size is 34 pt, so the default look doesn't change. Done when: at the largest accessibility text size the title grows and wraps without clipping, and at default size the welcome screen looks the same as before.
+- [ ] **Multi-item orders say how many more items they hold** (copy) — `CourtStreet/Buyer/OrdersView.swift`, `OrderRow` (about line 59). The row shows only `order.lines.first?.title`, so a two-item order reads like a one-item order. When `order.lines.count > 1`, append " + N more" after the first title, with the same subheadline font and one line of truncation. Done when: an order with two or more lines shows its first title followed by "+ N more" (for example "Sun Hat + 1 more"), and single-item orders look the same as before.
+- [ ] **Name the verified-seller badge for VoiceOver on the product page** (accessibility) — `CourtStreet/Buyer/ProductDetailView.swift`, the `checkmark.seal.fill` image next to "Sold by" (about line 107). Add `.accessibilityLabel("Verified seller")`, the same label the Home seller cards use. Done when: VoiceOver on the product page reads "Verified seller" after the seller name, and the visual badge looks the same as before.
 
 ## Done
 
@@ -38,5 +40,6 @@ People can add items too. Use the same format and put the most valuable ones fir
 - [x] **Empty state when the account search matches nothing** (bug, 2026-11-24) — `CourtStreet/Admin/AdminViews.swift`. Admin account search shows the system "No Results" view when nothing matches.
 - [x] **Bigger tap target on the listing row ellipsis menu** (accessibility, 2026-11-24) — `CourtStreet/Seller/SellerListingsView.swift`. The row's ellipsis menu has a 44 x 44 pt tap area.
 - [x] **Honest desktop upload card in the listing form** (copy, 2026-11-24) — `CourtStreet/Seller/CreateListingView.swift`. Card says CSV import is planned; the button shows "Desktop upload isn't in this demo" with no address.
+- [x] **Listing card titles reserve two lines** (accessibility, 2026-11-24) — `CourtStreet/Shared/Components.swift`. Card titles reserve two lines so prices line up across a row.
 
 ## Blocked
