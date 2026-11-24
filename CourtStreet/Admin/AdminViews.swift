@@ -398,6 +398,7 @@ struct RejectReasonSheet: View {
                                 Spacer()
                                 if reason == preset { Image(systemName: "checkmark").foregroundStyle(Color.brand) }
                             }
+                            .accessibilityAddTraits(reason == preset ? .isSelected : [])
                         }
                     }
                 }

@@ -7,7 +7,6 @@ People can add items too. Use the same format and put the most valuable ones fir
 ## Open
 
 
-- [ ] **Announce the selected rejection reason to VoiceOver** (accessibility) — `CourtStreet/Admin/AdminViews.swift`, `RejectReasonSheet` (the preset `Button`s, about lines 392–400). The checkmark marks the chosen preset visually only. Add `.accessibilityAddTraits(reason == preset ? .isSelected : [])` to each preset button label and keep the checkmark. Done when: with VoiceOver on, the preset that matches the reason is announced as selected and the others are not, and the sheet looks the same.
 - [ ] **Taller Edit and Stock controls on seller listing rows** (accessibility) — `CourtStreet/Seller/SellerListingsView.swift`, `SellerListingCard` (the bottom `HStack` ends in `.controlSize(.small)`, about line 151). The Edit or "Fix & resubmit" button and the Stock stepper are small-sized, so their tap areas are under 44 pt tall. Keep the ellipsis menu as is, and make the Edit button and the Stock stepper regular size, or give each a 44 pt minimum height. Done when: both controls have a tap area at least 44 pt tall, and the row still fits on a 375 pt-wide iPhone without the Stock stepper or buttons wrapping or clipping.
 - [ ] **Taller Accept, Edit and Ignore buttons in the AI suggestion card** (accessibility) — `CourtStreet/Seller/CreateListingView.swift`, the `HStack` with the Accept, Edit and Ignore buttons (about lines 289–308, `.controlSize(.small)`). Those buttons are small-sized and under 44 pt tall. Use the regular control size for the three buttons, or give each label a 44 pt minimum height, and leave the suggestion text and the apply logic unchanged. Done when: all three buttons are at least 44 pt tall with the suggestion card open, in light and dark mode, and the row still fits at iPhone SE width at the default text size.
 
@@ -45,5 +44,6 @@ People can add items too. Use the same format and put the most valuable ones fir
 - [x] **Multi-item orders say how many more items they hold** (copy, 2026-11-24) — `CourtStreet/Buyer/OrdersView.swift`. Order rows with more than one item show "+ N more" after the first title.
 - [x] **Name the verified-seller badge for VoiceOver on the product page** (accessibility, 2026-11-24) — `CourtStreet/Buyer/ProductDetailView.swift`. The verified badge is labeled "Verified seller" for VoiceOver.
 - [x] **Stock toast counts what is left after the cart** (copy, 2026-11-24) — `CourtStreet/Buyer/ProductDetailView.swift`. When the cart already holds the item, the stock toast says how many more are available.
+- [x] **Announce the selected rejection reason to VoiceOver** (accessibility, 2026-11-24) — `CourtStreet/Admin/AdminViews.swift`. The matching preset in the rejection sheet is announced as selected.
 
 ## Blocked
