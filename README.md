@@ -99,8 +99,10 @@ Questions about grading, deadlines, or the assignment go to Professor Scavo thro
 | Role | What they need |
 |---|---|
 | **Buyer** | A clean, easy interface; one checkout; reliable shipping tracking; a way to leave feedback for sellers |
-| **Individual seller** | A fast, phone-first way to list: take a photo and post it in a few taps, with no complicated settings |
-| **Small-business seller** | Everything individual sellers get, plus catalog management, inventory tracking, and storefront branding |
+| **Individual seller** | A fast, phone-first way to list: take a photo and post it in a few taps, with no complicated settings. One-of-a-kind items; returns only when an item arrives damaged, wrong, or not as described |
+| **Small-business seller** | Everything individual sellers get, plus catalog management, inventory tracking, storefront branding, and a verified badge. Takes returns for any reason within 14 days |
+
+Both seller types pay the same 8% service fee. The app compares them side by side under **Compare seller types** (on the Create account screen and in Account → Selling).
 | **Administrator** | Automated vendor onboarding and item approvals, account governance, and a marketplace dashboard |
 
 ---
@@ -129,6 +131,7 @@ The requirements come from the PA1 memo. The status column shows how the prototy
 | **AI listing assistance:** suggest a description and a price range from similar items; the seller can accept, edit, or ignore both. | Built | Sell → **Listing assistant**. Accepted text gets an "AI draft" badge, and listings made with it show an "AI" tag. |
 | **Listing management:** edit, deactivate, and delete your own listings, and see each one's status. | Built | Seller → **Listings**, filtered by Active, In review, Needs changes, and Inactive |
 | **Fee transparency:** see the service fee as a percentage of sales, before and after an item sells. | Built | Before: the "You earn" box on the Sell form. After: the payout breakdown on each order. |
+| **Returns and refunds:** respond to a buyer's return request. Damaged, wrong, or not-as-described items always get a full refund (purchase protection); a change of mind can be refunded or declined with a reason. A refund reverses the payout and returns the service fee. | Simulated | Seller → **Orders** → **Returns** (sample order CS-1029), and "Return requests" on the Overview. No money moves. |
 | **Shipping:** buy and print a label from USPS, UPS, or FedEx, or enter your own tracking number, and see when the item is delivered. | Simulated | Seller → **Orders** → an order. The label price for each carrier is calculated for that package's weight and distance, and the carrier the buyer paid for is preselected. Labels aren't really purchased. |
 
 ### Small-business sellers (includes everything above)
@@ -148,6 +151,7 @@ The requirements come from the PA1 memo. The status column shows how the prototy
 | **Order history:** view past orders. | Built | Buyer → **Orders** |
 | **Shipping tracking:** see each order's shipping progress, with a link to the carrier's site. | Built | Orders → an order. Links open the real USPS, UPS, or FedEx tracking page (sample tracking numbers won't match a real package). |
 | **Ratings and feedback:** leave a star rating and comment for a seller after a purchase. | Built | Appears on delivered orders |
+| **Returns and refunds:** request a return on a delivered order within 14 days of delivery and see the refund amount before sending it. Small businesses accept any reason; individual sellers accept damaged, wrong, or not-as-described items. | Simulated | Orders → a delivered order → **Return or refund**. Try CS-1038 (small business) and CS-1033 (individual seller) to see the difference. |
 
 ### Administrators
 
@@ -318,8 +322,8 @@ How the prototype maps it:
 A suggested 12–15 minute path through the app, following the course's guidance to tie screens to requirements:
 
 1. **Welcome (≈1 min):** show registration errors, then continue as **Buyer**.
-2. **Buyer flow (≈4 min):** Home → a featured collection → product (Shipping tab shows the estimate to your ZIP) → Add to cart → Checkout. In checkout, switch **Standard → Express** and edit the address (for example, change the state to Oregon) to show shipping and tax recalculating live. Pay with Apple Pay → confirmation → Track order → rate a delivered order. Point out "Buyer fees $0.00" and the carrier link.
-3. **Seller flow (≈4 min):** switch to **Seller** in Account. Overview → Sell. Submit an empty form to show blocking. Add a photo, title, and category, then use the **Listing assistant** and accept it. Submit to show automatic approval. Then list something that trips the policy check (for example, "Vintage beer sign") to show it going to admin review. Point out the fee and "You earn" box.
+2. **Buyer flow (≈4 min):** Home → a featured collection → product (Shipping tab shows the estimate to your ZIP) → Add to cart → Checkout. In checkout, switch **Standard → Express** and edit the address (for example, change the state to Oregon) to show shipping and tax recalculating live. Pay with Apple Pay → confirmation → Track order → rate a delivered order. Point out "Buyer fees $0.00" and the carrier link. Then open CS-1033 (from an individual seller) → **Return or refund** to show that only damaged, wrong, or not-as-described items qualify, versus CS-1038 (a small business), which also offers "Changed my mind".
+3. **Seller flow (≈4 min):** switch to **Seller** in Account. Overview → Sell. Submit an empty form to show blocking. Add a photo, title, and category, then use the **Listing assistant** and accept it. Submit to show automatic approval. Then list something that trips the policy check (for example, "Vintage beer sign") to show it going to admin review. Point out the fee and "You earn" box. Orders → **Returns** → CS-1029: refund the buyer and show the payout reversing. Account → **Compare seller types** to explain individual versus small-business sellers.
 4. **Admin flow (≈3 min):** switch to **Admin**. Overview: actual results versus the *Deferred · V2* AI card. Approvals: reject the flagged listing with a reason, then approve a seller application. Accounts: suspend an account.
 5. **Wrap-up (≈1 min):** Account → **Version 1 scope** screen, and changes made from feedback.
 
@@ -381,7 +385,8 @@ Apps signed with a free account stop opening after 7 days; press ⌘R again to r
 ## Known limitations
 
 - No backend: no real accounts, payments, shipping labels, emails, or notifications
-- No MFA, buyer–seller messaging, refunds, or review moderation
+- No MFA, buyer–seller messaging, or review moderation
+- Returns and refunds are simulated: no return label is created and no money moves. The return window is counted as 21 days from the order, because orders don't store a delivery date
 - Sign-in checks format only; any valid-looking email and password signs in as the sample buyer
 - Shipping rates and tax are estimates from built-in tables, not live carrier or tax-service quotes; shipping isn't taxed in any state
 - Delivery dates ignore holidays

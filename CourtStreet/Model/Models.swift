@@ -28,6 +28,88 @@ enum SellerKind: String, CaseIterable, Identifiable {
         case .business: "Small business"
         }
     }
+
+    var symbol: String {
+        switch self {
+        case .individual: "person.fill"
+        case .business: "storefront.fill"
+        }
+    }
+
+    var summary: String {
+        switch self {
+        case .individual: "For people selling things they own, like textbooks, furniture, or a move-out sale."
+        case .business: "For shops that sell many items or restock, like makers, boutiques, and used-book stores."
+        }
+    }
+
+    /// Small businesses take returns for any reason within 14 days. Individual sellers only refund
+    /// items that arrive damaged, wrong, or not as described (purchase protection covers those for everyone).
+    var acceptsAnyReturn: Bool { self == .business }
+
+    var returnPolicy: String {
+        switch self {
+        case .individual: "Returns only if an item arrives damaged, wrong, or not as described"
+        case .business: "14-day returns on any item"
+        }
+    }
+
+    struct Feature: Identifiable {
+        let title: String
+        let detail: String
+        let included: Bool
+        var id: String { title }
+    }
+
+    /// Same rows in the same order for both kinds, so the comparison lines up.
+    var features: [Feature] {
+        switch self {
+        case .individual: [
+            Feature(title: "Sign-up", detail: "Name, email, and payout details. Approved automatically.", included: true),
+            Feature(title: "Listings", detail: "One of a kind (quantity 1). Photo, title, price, done.", included: true),
+            Feature(title: "Inventory and SKUs", detail: "Not needed for one-off items.", included: false),
+            Feature(title: "Branded storefront", detail: "Profile shows your initials.", included: false),
+            Feature(title: "Verified business badge", detail: "Not available.", included: false),
+            Feature(title: "Returns", detail: returnPolicy + ".", included: true),
+            Feature(title: "Service fee", detail: "8% of each sale, taken from the payout. No monthly fee.", included: true),
+        ]
+        case .business: [
+            Feature(title: "Sign-up", detail: "Business name plus identity and bank checks. Approved automatically when valid.", included: true),
+            Feature(title: "Listings", detail: "Stock counts for items you restock.", included: true),
+            Feature(title: "Inventory and SKUs", detail: "Track stock and SKUs on every listing, with low-stock alerts.", included: true),
+            Feature(title: "Branded storefront", detail: "Upload your logo for your shop and listings.", included: true),
+            Feature(title: "Verified business badge", detail: "Shown next to your name once checks pass.", included: true),
+            Feature(title: "Returns", detail: returnPolicy + ", plus purchase protection.", included: true),
+            Feature(title: "Service fee", detail: "8% of each sale, taken from the payout. No monthly fee.", included: true),
+        ]
+        }
+    }
+}
+
+enum ReturnReason: String, CaseIterable, Identifiable {
+    case notAsDescribed = "Not as described"
+    case damaged = "Arrived damaged"
+    case wrongItem = "Wrong item sent"
+    case changedMind = "Changed my mind"
+    var id: Self { self }
+
+    /// Covered by purchase protection for every seller: full refund, free return label, and the seller can't decline.
+    var isProtected: Bool { self != .changedMind }
+}
+
+enum ReturnStatus: Equatable {
+    case requested
+    case refunded(amount: Double, on: Date)
+    case declined(reason: String)
+}
+
+struct ReturnRequest: Equatable {
+    var reason: ReturnReason
+    var note: String
+    var requestedAt: Date
+    var status: ReturnStatus = .requested
+
+    var isPending: Bool { status == .requested }
 }
 
 enum Category: String, CaseIterable, Identifiable {
@@ -355,6 +437,49 @@ struct Order: Identifiable, Equatable {
     var serviceFee: Double { (subtotal * MarketStore.serviceFeeRate * 100).rounded() / 100 }
     var payout: Double { subtotal - serviceFee }
     var itemCount: Int { lines.reduce(0) { $0 + $1.quantity } }
+
+    // MARK: Returns and refunds
+
+    var returnRequest: ReturnRequest?
+
+    /// Returns can be requested for 14 days after delivery. Orders don't store a delivery date,
+    /// so the window is counted as 21 days from the order (about a week in transit plus 14 days).
+    var returnDeadline: Date { placedAt.addingTimeInterval(21 * 86_400) }
+
+    var canRequestReturn: Bool { status == .delivered && returnRequest == nil && Date() <= returnDeadline }
+
+    /// Protected reasons refund everything the buyer paid. A change of mind refunds the items
+    /// and their tax; the original shipping isn't refunded and the buyer pays to send it back.
+    func refundAmount(for reason: ReturnReason) -> Double {
+        reason.isProtected ? total : subtotal + tax
+    }
+
+    var refundedAmount: Double? {
+        if case .refunded(let amount, _) = returnRequest?.status { return amount }
+        return nil
+    }
+
+    var isRefunded: Bool { refundedAmount != nil }
+
+    /// A refund reverses the seller's payout, and Court Street returns its service fee.
+    var netPayout: Double { isRefunded ? 0 : payout }
+
+    /// Status shown on order rows: a return in progress or a refund takes priority over shipping status.
+    var pillText: String {
+        switch returnRequest?.status {
+        case .requested: "Return requested"
+        case .refunded: "Refunded"
+        case .declined, nil: status.shortTitle
+        }
+    }
+
+    var pillColor: Color {
+        switch returnRequest?.status {
+        case .requested: .orange
+        case .refunded: .secondary
+        case .declined, nil: status.color
+        }
+    }
 }
 
 enum ApplicationStatus: Equatable {

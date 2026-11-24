@@ -55,6 +55,11 @@ struct AccountView: View {
                         Picker("Seller type", selection: $store.currentSellerKind) {
                             ForEach(SellerKind.allCases) { Text($0.title).tag($0) }
                         }
+                        NavigationLink {
+                            SellerTypesView(current: store.currentSellerKind)
+                        } label: {
+                            Label("Compare seller types", systemImage: "rectangle.split.2x1")
+                        }
                         if store.currentSellerKind == .business {
                             PhotosPicker(selection: $logoItem, matching: .images) {
                                 HStack {
@@ -160,6 +165,8 @@ struct AccountView: View {
 
 /// Every feature with its Version 1 or deferred status.
 struct ScopeView: View {
+    @Environment(MarketStore.self) private var store
+
     private struct Item: Identifiable {
         let id = UUID()
         let name: String
@@ -191,6 +198,8 @@ struct ScopeView: View {
             Item(name: "No buyer fees", scope: .v1),
             Item(name: "Order history and shipping tracking", scope: .v1),
             Item(name: "Star rating and comment after delivery", scope: .v1),
+            Item(name: "Return or refund request after delivery", scope: .v1),
+            Item(name: "Purchase protection on every order", scope: .v1),
             Item(name: "Recommended items and notifications", scope: .deferred),
         ]),
         ScopeSection("Sellers", [
@@ -201,6 +210,8 @@ struct ScopeView: View {
             Item(name: "Fee shown before and after a sale", scope: .v1),
             Item(name: "Shipping labels or own tracking", scope: .v1),
             Item(name: "Inventory, SKUs, storefront logo (business)", scope: .v1),
+            Item(name: "Individual vs. small-business comparison", scope: .v1),
+            Item(name: "Refund or decline return requests", scope: .v1),
             Item(name: "Storefront colors, fonts, images", scope: .deferred),
             Item(name: "Seller analytics beyond the dashboard", scope: .deferred),
         ]),
@@ -216,6 +227,22 @@ struct ScopeView: View {
 
     var body: some View {
         List {
+            // Version history is for the team's admin demo only, like the version number.
+            if store.role == .admin {
+                Section {
+                    NavigationLink {
+                        VersionHistoryView()
+                    } label: {
+                        LabeledContent {
+                            Text("1.0 – \(AppVersion.prototype)")
+                        } label: {
+                            Label("Version history", systemImage: "clock.arrow.circlepath")
+                        }
+                    }
+                } footer: {
+                    Text("What went into each prototype update.")
+                }
+            }
             ForEach(sections) { section in
                 Section(section.title) {
                     ForEach(section.items) { item in

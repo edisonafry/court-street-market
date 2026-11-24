@@ -171,16 +171,24 @@ enum SampleData {
         let priya = PostalAddress(name: "Priya Shah", street: "1600 S Congress Ave", city: "Austin", state: "TX", zip: "78704")
         let noah = PostalAddress(name: "Noah Kim", street: "77 Harvard Ave", city: "Boston", state: "MA", zip: "02134")
 
+        // A pending return so the seller's Returns tab has something to act on in the demo.
+        var noahOrder = order("CS-1029", to: noah, from: northline, [(daypack, 1)], payment: .card, daysAgo: 6,
+                              status: .delivered, tracking: "9400111202555842760987", labelPurchased: true)
+        noahOrder.returnRequest = ReturnRequest(reason: .changedMind, note: "I needed something bigger for my laptop.",
+                                                requestedAt: .daysAgo(0.5))
+
         let orders: [Order] = [
             order("CS-1044", to: buyerAddress, from: cycle, [(hammock, 1)], payment: .applePay, daysAgo: 2,
                   status: .shipped, tracking: "9400111202555842769921"),
             order("CS-1038", to: buyerAddress, from: books, [(accounting, 1)], payment: .card, daysAgo: 9,
                   status: .delivered, tracking: "9400111202555842761234"),
+            // From an individual seller, so the buyer sees the narrower return options.
+            order("CS-1033", to: buyerAddress, from: jordan, [(calculator, 1)], payment: .paypal, daysAgo: 7,
+                  status: .delivered, tracking: "9400111202555842765550"),
             order("CS-1042", to: alex, from: northline, [(daypack, 1)], payment: .card, daysAgo: 0.6, status: .placed),
             order("CS-1040", to: jamie, from: northline, [(wallet, 2)], payment: .paypal, daysAgo: 1.4, status: .placed),
             order("CS-1036", to: priya, from: northline, [(tote, 1)], payment: .applePay, daysAgo: 2.2, status: .placed),
-            order("CS-1029", to: noah, from: northline, [(daypack, 1)], payment: .card, daysAgo: 6, status: .delivered,
-                  tracking: "9400111202555842760987", labelPurchased: true),
+            noahOrder,
         ]
 
         let applications = [

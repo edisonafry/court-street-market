@@ -231,6 +231,18 @@ struct RegisterView: View {
 
                 if type != .buyer {
                     Section {
+                        let kind: SellerKind = type == .business ? .business : .individual
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(kind.summary).font(.subheadline)
+                            Text("Returns: \(kind.returnPolicy.lowercased(with: nil)).")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        NavigationLink {
+                            SellerTypesView(current: kind)
+                        } label: {
+                            Label("Compare seller types", systemImage: "rectangle.split.2x1")
+                        }
                         Label("Identity and payout details are checked automatically. Valid applications are approved right away.",
                               systemImage: "bolt.badge.checkmark")
                             .font(.footnote)

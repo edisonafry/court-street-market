@@ -152,7 +152,9 @@ struct ProductDetailView: View {
                         }
                         infoRow("clock", "Ships within \(listing.shipsInDays) business days")
                         infoRow("location", "Tracking provided by USPS, UPS, or FedEx")
-                        infoRow("arrow.uturn.backward", "Returns accepted within 14 days")
+                        // Small businesses take returns for any reason; individual sellers only for protected reasons.
+                        infoRow("arrow.uturn.backward", seller?.kind.returnPolicy ?? "Returns accepted within 14 days")
+                        infoRow("checkmark.shield", "Purchase protection: full refund if it arrives damaged, wrong, or not as described")
                     }
                 case .reviews:
                     reviewsList(sellerID: listing.sellerID)

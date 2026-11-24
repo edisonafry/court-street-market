@@ -160,19 +160,20 @@ struct SellerOrdersView: View {
     @State private var segment: OrderStatusFilter = .toShip
 
     enum OrderStatusFilter: String, CaseIterable, Identifiable {
-        case toShip = "To ship", inTransit = "In transit", delivered = "Delivered"
+        case toShip = "To ship", inTransit = "In transit", delivered = "Delivered", returns = "Returns"
         var id: Self { self }
-        func matches(_ s: OrderStatus) -> Bool {
+        func matches(_ order: Order) -> Bool {
             switch self {
-            case .toShip: s == .placed
-            case .inTransit: s == .shipped || s == .outForDelivery
-            case .delivered: s == .delivered
+            case .toShip: order.status == .placed
+            case .inTransit: order.status == .shipped || order.status == .outForDelivery
+            case .delivered: order.status == .delivered && order.returnRequest == nil
+            case .returns: order.returnRequest != nil
             }
         }
     }
 
     var body: some View {
-        let items = store.mySales.filter { segment.matches($0.status) }
+        let items = store.mySales.filter { segment.matches($0) }
         NavigationStack {
             ReadableScroll {
                 VStack(spacing: 12) {
@@ -210,6 +211,8 @@ struct SellerOrderDetailView: View {
     @State private var method: ShipMethod = .label
     @State private var carrier: Carrier = .usps
     @State private var tracking = ""
+    @State private var decliningReturn = false
+    @State private var declineReason = ""
 
     enum ShipMethod: String, CaseIterable, Identifiable {
         case label = "Buy a label", own = "Enter tracking"
@@ -228,9 +231,13 @@ struct SellerOrderDetailView: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        StatusPill(text: order.status.shortTitle, color: order.status.color)
+                        StatusPill(text: order.pillText, color: order.pillColor)
                     }
                     .card()
+
+                    if let request = order.returnRequest {
+                        returnCard(order, request)
+                    }
 
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(order.lines) { line in
@@ -247,17 +254,21 @@ struct SellerOrderDetailView: View {
                         Divider()
                         payoutRow("Item subtotal", order.subtotal.usd)
                         payoutRow("Service fee (\(Int(MarketStore.serviceFeeRate * 100))%)", "−\(order.serviceFee.usd)")
+                        if order.isRefunded {
+                            payoutRow("Refunded to buyer", "−\(order.subtotal.usd)")
+                            payoutRow("Service fee returned", "+\(order.serviceFee.usd)")
+                        }
                         HStack {
                             Text("Your payout").font(.headline)
                             Spacer()
-                            Text(order.payout.usd).font(.headline).foregroundStyle(Color.brand)
+                            Text(order.netPayout.usd).font(.headline).foregroundStyle(Color.brand)
                         }
                     }
                     .card()
 
                     if order.status == .placed {
                         shippingForm(order)
-                    } else if let c = order.carrier, let t = order.trackingNumber {
+                    } else if order.returnRequest == nil, let c = order.carrier, let t = order.trackingNumber {
                         VStack(alignment: .leading, spacing: 8) {
                             Label(order.status == .delivered ? "Delivered to buyer" : "Shipped with \(c.rawValue)",
                                   systemImage: order.status == .delivered ? "checkmark.seal.fill" : "shippingbox.fill")
@@ -284,11 +295,81 @@ struct SellerOrderDetailView: View {
                 }
                 .padding()
                 .animation(.smooth, value: order.status)
+                .animation(.smooth, value: order.returnRequest)
+                .animation(.smooth, value: decliningReturn)
             }
             .background(Color.screenBackground)
             .navigationTitle("Order #\(order.number)")
             .navigationBarTitleDisplayMode(.inline)
         }
+    }
+
+    /// The buyer's return request and the seller's choice: refund, or (for a change of mind only) decline.
+    @ViewBuilder
+    private func returnCard(_ order: Order, _ request: ReturnRequest) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            switch request.status {
+            case .requested:
+                Label("Return requested", systemImage: "arrow.uturn.backward.circle.fill")
+                    .font(.headline)
+                    .foregroundStyle(.orange)
+                Text("\(request.reason.rawValue) · \(request.requestedAt.shortDate)").font(.subheadline.weight(.semibold))
+                if !request.note.isEmpty {
+                    Text("“\(request.note)”").font(.subheadline).italic()
+                }
+                HStack {
+                    Text("Refund to buyer")
+                    Spacer()
+                    Text(order.refundAmount(for: request.reason).usd).fontWeight(.semibold)
+                }
+                .font(.subheadline)
+                Text(request.reason.isProtected
+                     ? "Purchase protection covers this, so the buyer gets a full refund and a free return label. Your payout of \(order.payout.usd) is reversed and the service fee is returned to you."
+                     : "A change of mind refunds the items and tax, not the original shipping, and the buyer pays to send it back. Your payout of \(order.payout.usd) is reversed and the service fee is returned to you.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                if decliningReturn {
+                    TextField("Why are you declining? The buyer sees this.", text: $declineReason, axis: .vertical)
+                        .lineLimit(2...4)
+                        .textFieldStyle(.roundedBorder)
+                    Button("Send decline") {
+                        store.declineReturn(orderID: order.id, reason: declineReason)
+                        store.showToast("Return declined. Buyer notified", symbol: "xmark.circle.fill")
+                        decliningReturn = false
+                        declineReason = ""
+                    }
+                    .buttonStyle(.secondary)
+                    .disabled(declineReason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button("Cancel") { decliningReturn = false }
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 44)
+                } else {
+                    Button("Refund \(order.refundAmount(for: request.reason).usd)") {
+                        store.refundReturn(orderID: order.id)
+                        store.showToast("Refund sent to the buyer", symbol: "arrow.uturn.backward.circle.fill")
+                    }
+                    .buttonStyle(.primary)
+                    if !request.reason.isProtected {
+                        Button("Decline return") { decliningReturn = true }
+                            .buttonStyle(.secondary)
+                    }
+                }
+            case .refunded(let amount, let date):
+                Label("Refunded \(amount.usd)", systemImage: "checkmark.circle.fill")
+                    .font(.headline)
+                    .foregroundStyle(Color.brand)
+                Text("\(request.reason.rawValue). Refunded \(date.shortDate). The service fee was returned to you.")
+                    .font(.subheadline)
+            case .declined(let reason):
+                Label("Return declined", systemImage: "xmark.circle.fill")
+                    .font(.headline)
+                    .foregroundStyle(.red)
+                Text("\(request.reason.rawValue). You told the buyer: “\(reason)”").font(.subheadline)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
     private func payoutRow(_ title: String, _ value: String) -> some View {

@@ -247,6 +247,33 @@ final class MarketStore {
         }
     }
 
+    // MARK: Returns and refunds
+
+    /// The buyer asks for a return on a delivered order. Individual sellers only take protected reasons.
+    func requestReturn(orderID: UUID, reason: ReturnReason, note: String) {
+        guard let i = orders.firstIndex(where: { $0.id == orderID }), orders[i].canRequestReturn else { return }
+        if !reason.isProtected, seller(orders[i].sellerID)?.kind.acceptsAnyReturn != true { return }
+        orders[i].returnRequest = ReturnRequest(reason: reason, note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+                                                requestedAt: Date())
+    }
+
+    /// The seller refunds the buyer. The amount depends on the reason (see `Order.refundAmount`).
+    func refundReturn(orderID: UUID) {
+        guard let i = orders.firstIndex(where: { $0.id == orderID }),
+              let request = orders[i].returnRequest, request.isPending else { return }
+        // Read the amount first: reading orders[i] inside the write below is an exclusivity conflict (crash).
+        let amount = orders[i].refundAmount(for: request.reason)
+        orders[i].returnRequest?.status = .refunded(amount: amount, on: Date())
+    }
+
+    /// Sellers can decline only a change of mind. Purchase protection reasons always get a refund.
+    func declineReturn(orderID: UUID, reason: String) {
+        let reason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !reason.isEmpty, let i = orders.firstIndex(where: { $0.id == orderID }),
+              let request = orders[i].returnRequest, request.isPending, !request.reason.isProtected else { return }
+        orders[i].returnRequest?.status = .declined(reason: reason)
+    }
+
     // MARK: Seller
 
     var currentSeller: Seller { seller(currentSellerID)! }
@@ -271,11 +298,12 @@ final class MarketStore {
     }
 
     var ordersToShip: [Order] { mySales.filter { $0.status == .placed } }
+    var returnRequests: [Order] { mySales.filter { $0.returnRequest?.isPending == true } }
     var lowStock: [Listing] { myListings.filter { $0.status == .active && $0.stock <= 2 } }
 
-    /// Sample history plus orders placed this session.
+    /// Sample history plus orders placed this session. Refunded orders don't count as sales.
     var sellerMonth: (gross: Double, orders: Int, payout: Double) {
-        let live = mySales.filter { Calendar.current.isDate($0.placedAt, equalTo: Date(), toGranularity: .month) }
+        let live = mySales.filter { !$0.isRefunded && Calendar.current.isDate($0.placedAt, equalTo: Date(), toGranularity: .month) }
         let gross = 1_056.0 + live.reduce(0) { $0 + $1.subtotal }
         let payout = 98.40 + live.filter { $0.status == .delivered }.reduce(0) { $0 + $1.payout }
         return (gross, 22 + live.count, payout)
@@ -292,7 +320,7 @@ final class MarketStore {
         return (0..<4).compactMap { index -> ChartPoint? in
             guard let start = calendar.date(byAdding: .weekOfYear, value: index - 3, to: thisWeek),
                   let end = calendar.date(byAdding: .weekOfYear, value: 1, to: start) else { return nil }
-            let real = mySales.filter { $0.placedAt >= start && $0.placedAt < end }.reduce(0) { $0 + $1.subtotal }
+            let real = mySales.filter { !$0.isRefunded && $0.placedAt >= start && $0.placedAt < end }.reduce(0) { $0 + $1.subtotal }
             return ChartPoint(start.formatted(.dateTime.month(.abbreviated).day()), sampleHistory[index] + real)
         }
     }

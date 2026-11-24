@@ -11,7 +11,7 @@ struct SellerTabs: View {
             Tab("Listings", systemImage: "square.grid.2x2.fill", value: SellerTab.listings) { SellerListingsView() }
             Tab("Sell", systemImage: "plus.circle.fill", value: SellerTab.sell) { CreateListingView() }
             Tab("Orders", systemImage: "shippingbox.fill", value: SellerTab.orders) { SellerOrdersView() }
-                .badge(store.ordersToShip.count)
+                .badge(store.ordersToShip.count + store.returnRequests.count)
             Tab("Account", systemImage: "person.crop.circle.fill", value: SellerTab.account) { AccountView() }
         }
         // Tab bar on iPhone; on iPad and Mac it can expand into a sidebar.
@@ -119,6 +119,10 @@ struct SellerDashboardView: View {
             Text("Needs your attention").font(.headline).padding(.bottom, 6)
             attentionRow("Orders to ship", count: store.ordersToShip.count, symbol: "shippingbox", tint: .blue) { store.sellerTab = .orders }
             Divider()
+            if !store.returnRequests.isEmpty {
+                attentionRow("Return requests", count: store.returnRequests.count, symbol: "arrow.uturn.backward.circle", tint: .orange) { store.sellerTab = .orders }
+                Divider()
+            }
             attentionRow("Low-stock items", count: store.lowStock.count, symbol: "exclamationmark.triangle", tint: .orange) { store.sellerTab = .listings }
             Divider()
             attentionRow("Listings needing changes", count: rejected, symbol: "xmark.octagon", tint: .red) { store.sellerTab = .listings }

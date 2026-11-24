@@ -54,7 +54,7 @@ struct OrderRow: View {
                 HStack {
                     Text("#\(order.number)").font(.subheadline.weight(.semibold).monospaced())
                     Spacer()
-                    StatusPill(text: order.status.shortTitle, color: order.status.color)
+                    StatusPill(text: order.pillText, color: order.pillColor)
                 }
                 HStack(spacing: 0) {
                     Text(order.lines.first?.title ?? "").lineLimit(1)
@@ -84,19 +84,27 @@ struct OrderDetailView: View {
 
     @State private var stars = 0
     @State private var comment = ""
+    @State private var startingReturn = false
+    @State private var returnReason: ReturnReason?
+    @State private var returnNote = ""
 
     var body: some View {
         if let order = store.order(orderID) {
             ReadableScroll {
                 VStack(spacing: 16) {
                     trackingCard(order)
-                    if order.status == .delivered { reviewCard(order) }
+                    if order.status == .delivered {
+                        reviewCard(order)
+                        returnCard(order)
+                    }
                     itemsCard(order)
                     detailsCard(order)
                     demoControls(order)
                 }
                 .padding()
                 .animation(.smooth, value: order.status)
+                .animation(.smooth, value: order.returnRequest)
+                .animation(.smooth, value: startingReturn)
             }
             .background(Color.screenBackground)
             .navigationTitle("Order #\(order.number)")
@@ -255,8 +263,131 @@ struct OrderDetailView: View {
                 HStack { Text("Sales tax"); Spacer(); Text(order.tax.usd) }.font(.subheadline)
             }
             HStack { Text("Total").font(.headline); Spacer(); Text(order.total.usd).font(.headline) }
+            if let refunded = order.refundedAmount {
+                HStack { Text("Refunded"); Spacer(); Text("−\(refunded.usd)") }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.brand)
+            }
         }
         .card()
+    }
+
+    // MARK: Returns
+
+    /// Request a return on a delivered order, then follow it to a refund or a decline.
+    @ViewBuilder
+    private func returnCard(_ order: Order) -> some View {
+        let seller = store.seller(order.sellerID)
+        let sellerName = seller?.name ?? "The seller"
+        if let request = order.returnRequest {
+            VStack(alignment: .leading, spacing: 8) {
+                switch request.status {
+                case .requested:
+                    Label("Return requested", systemImage: "arrow.uturn.backward.circle.fill")
+                        .font(.headline)
+                        .foregroundStyle(.orange)
+                    Text("\(request.reason.rawValue). Waiting for \(sellerName) to respond.")
+                        .font(.subheadline)
+                    Text("You'll get \(order.refundAmount(for: request.reason).usd) back to your \(order.payment.rawValue). "
+                         + (request.reason.isProtected ? "Court Street emails you a free return label."
+                                                       : "You pay to send the item back."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                case .refunded(let amount, let date):
+                    Label("Refunded \(amount.usd)", systemImage: "checkmark.circle.fill")
+                        .font(.headline)
+                        .foregroundStyle(Color.brand)
+                    Text("Sent to your \(order.payment.rawValue) on \(date.shortDate). It can take 3 to 5 business days to show up.")
+                        .font(.subheadline)
+                case .declined(let reason):
+                    Label("Return declined", systemImage: "xmark.circle.fill")
+                        .font(.headline)
+                        .foregroundStyle(.red)
+                    Text("\(sellerName): “\(reason)”").font(.subheadline)
+                    Text("If the item arrived damaged, wrong, or not as described, purchase protection still covers you.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        } else if order.canRequestReturn {
+            let anyReason = seller?.kind.acceptsAnyReturn ?? false
+            let reasons = ReturnReason.allCases.filter { $0.isProtected || anyReason }
+            VStack(alignment: .leading, spacing: 12) {
+                if startingReturn {
+                    Text("Return or refund").font(.headline)
+                    Text(anyReason
+                         ? "\(sellerName) takes returns for any reason until \(order.returnDeadline.shortDate)."
+                         : "\(sellerName) is an individual seller, so returns are for items that arrived damaged, wrong, or not as described.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    VStack(spacing: 0) {
+                        ForEach(reasons) { reason in
+                            Button { returnReason = reason } label: {
+                                HStack {
+                                    Image(systemName: returnReason == reason ? "largecircle.fill.circle" : "circle")
+                                        .foregroundStyle(Color.brand)
+                                    Text(reason.rawValue).foregroundStyle(.primary)
+                                    Spacer()
+                                }
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(returnReason == reason ? .isSelected : [])
+                        }
+                    }
+                    TextField("What happened? (optional)", text: $returnNote, axis: .vertical)
+                        .lineLimit(2...4)
+                        .textFieldStyle(.roundedBorder)
+                    if let reason = returnReason {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text("Refund to \(order.payment.rawValue)")
+                                Spacer()
+                                Text(order.refundAmount(for: reason).usd).fontWeight(.semibold)
+                            }
+                            .font(.subheadline)
+                            Text(reason.isProtected
+                                 ? "Full refund, including shipping. Court Street emails you a free return label."
+                                 : "Items and tax refunded. Original shipping isn't refunded, and you pay to send it back.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Button("Request return") {
+                        if let reason = returnReason {
+                            store.requestReturn(orderID: order.id, reason: reason, note: returnNote)
+                            store.showToast("Return requested. \(sellerName) has been notified", symbol: "arrow.uturn.backward.circle.fill")
+                        }
+                        startingReturn = false
+                        returnReason = nil
+                        returnNote = ""
+                    }
+                    .buttonStyle(.primary)
+                    .disabled(returnReason == nil)
+                    Button("Cancel") {
+                        startingReturn = false
+                        returnReason = nil
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 44)
+                } else {
+                    Button {
+                        startingReturn = true
+                    } label: {
+                        Label("Return or refund", systemImage: "arrow.uturn.backward")
+                    }
+                    .buttonStyle(.secondary)
+                    Text("Return by \(order.returnDeadline.shortDate) · \(seller?.kind.returnPolicy ?? "")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        }
     }
 
     private func detailsCard(_ order: Order) -> some View {
