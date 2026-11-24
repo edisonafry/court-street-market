@@ -242,7 +242,8 @@ struct ChipButton: View {
             }
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 14)
-            .frame(height: 36)
+            .frame(minHeight: 36)
+            .padding(.vertical, 4)
             .foregroundStyle(selected ? .white : .primary)
             .background(selected ? Color.brand : Color.cardBackground, in: Capsule())
             .overlay(Capsule().strokeBorder(selected ? .clear : Color.hairline.opacity(0.6)))
