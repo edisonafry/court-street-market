@@ -29,6 +29,7 @@ struct ProductDetailView: View {
                         )
                         .offset(y: -28)
                         .padding(.bottom, -28)
+                    moreLikeThis(listing)
                 }
             }
             .background(Color(UIColor.systemBackground))
@@ -160,6 +161,26 @@ struct ProductDetailView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.top, 4)
+        }
+    }
+
+    // Up to six other active listings in the same category.
+    @ViewBuilder
+    private func moreLikeThis(_ listing: Listing) -> some View {
+        let similar = Array(store.activeListings
+            .filter { $0.category == listing.category && $0.id != listing.id }
+            .prefix(6))
+        if !similar.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader(title: "More like this").padding(.horizontal, 20)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 14) {
+                        ForEach(similar) { ListingCard(listing: $0, width: 156) }
+                    }
+                    .padding(.horizontal, 20)
+                }
+            }
+            .padding(.vertical, 20)
         }
     }
 
