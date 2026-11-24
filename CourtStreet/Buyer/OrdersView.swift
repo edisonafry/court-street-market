@@ -197,15 +197,26 @@ struct OrderDetailView: View {
     }
 
     private func starRow(value: Int, interactive: Bool) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: interactive ? 0 : 8) {
             ForEach(1...5, id: \.self) { i in
-                Image(systemName: i <= value ? "star.fill" : "star")
+                let star = Image(systemName: i <= value ? "star.fill" : "star")
                     .font(.title2)
                     .foregroundStyle(.orange)
                     .symbolEffect(.bounce, value: value == i)
-                    .onTapGesture { if interactive { stars = i } }
+                if interactive {
+                    // 44 x 44 pt tap target per star; VoiceOver reads the chosen star as selected.
+                    Button { stars = i } label: {
+                        star
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("\(i) star\(i == 1 ? "" : "s")")
-                    .accessibilityAddTraits(interactive ? .isButton : [])
+                    .accessibilityAddTraits(i == value ? .isSelected : [])
+                } else {
+                    star
+                        .accessibilityLabel("\(i) star\(i == 1 ? "" : "s")")
+                }
             }
         }
         .sensoryFeedback(.selection, trigger: stars)
