@@ -132,12 +132,12 @@ struct HomeView: View {
                                     .font(.caption.weight(.semibold))
                                     .lineLimit(2)
                                     .multilineTextAlignment(.center)
-                                    .frame(width: 84)
+                                    .frame(maxWidth: 84)
                                 RatingLabel(rating: seller.rating, count: seller.reviewCount)
                                     .font(.caption2)
                             }
                             .padding(.vertical, 12)
-                            .frame(width: 108)
+                            .frame(minWidth: 108)
                             .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         }
                         .buttonStyle(.plain)
