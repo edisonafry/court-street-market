@@ -304,6 +304,11 @@ struct CheckoutView: View {
                     }
                     .font(.caption)
                     Text(shipment.quote.arrivalText).font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                    if shipment.quote.service.speed != store.deliverySpeed {
+                        Label("Express is only available up to 70 lb, so this package ships Standard.", systemImage: "info.circle")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .padding(12)
                 .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
