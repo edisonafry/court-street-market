@@ -239,11 +239,24 @@ final class MarketStore {
         let review = Review(author: firstName, stars: stars, comment: comment, date: Date())
         orders[i].review = review
         let sellerID = orders[i].sellerID
+        // One review per order, so each listing in the order gets one new review, even if it appears on two lines.
+        var listingIDs: [UUID] = []
+        for line in orders[i].lines where !listingIDs.contains(line.listingID) {
+            listingIDs.append(line.listingID)
+        }
         reviews[sellerID, default: []].insert(review, at: 0)
         if let s = sellers.firstIndex(where: { $0.id == sellerID }) {
             let total = sellers[s].rating * Double(sellers[s].reviewCount) + Double(stars)
             sellers[s].reviewCount += 1
             sellers[s].rating = total / Double(sellers[s].reviewCount)
+        }
+        for listingID in listingIDs {
+            guard let l = listings.firstIndex(where: { $0.id == listingID }) else { continue }
+            // Compute the new values first, then assign them (see the exclusivity note in refundReturn).
+            let total = listings[l].rating * Double(listings[l].reviewCount) + Double(stars)
+            let count = listings[l].reviewCount + 1
+            listings[l].reviewCount = count
+            listings[l].rating = total / Double(count)
         }
     }
 
