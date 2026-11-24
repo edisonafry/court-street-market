@@ -222,7 +222,7 @@ struct SellerOrderDetailView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(order.buyerName).font(.title3.weight(.bold))
-                            Text(order.address.replacingOccurrences(of: "\n", with: ", "))
+                            Text(order.shipToLine)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
@@ -360,7 +360,7 @@ struct SellerOrderDetailView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Ship to").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
                 Text(order.buyerName)
-                Text(order.address.replacingOccurrences(of: "\n", with: ", "))
+                Text(order.shipToLine)
             }
             Divider()
             HStack {

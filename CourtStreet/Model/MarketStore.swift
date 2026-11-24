@@ -281,16 +281,19 @@ final class MarketStore {
         return (gross, 22 + live.count, payout)
     }
 
-    /// Subtotal of this seller's orders per week for the last four weeks, oldest first.
-    /// The newest bucket is the week containing today; a week with no orders is a zero bar.
+    /// Sales per week for the last four weeks, oldest first, ending with the current week.
+    /// Each bar is sample history (it adds up to the $1,056 baseline in `sellerMonth`)
+    /// plus this seller's real orders that week, so the chart matches the gross-sales tile
+    /// and a new sale shows up in this week's bar.
     func weeklySales(today: Date = Date()) -> [ChartPoint] {
+        let sampleHistory: [Double] = [214, 338, 291, 213]
         let calendar = Calendar.current
         guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return [] }
-        return (0..<4).reversed().compactMap { weeksBack -> ChartPoint? in
-            guard let start = calendar.date(byAdding: .weekOfYear, value: -weeksBack, to: thisWeek),
+        return (0..<4).compactMap { index -> ChartPoint? in
+            guard let start = calendar.date(byAdding: .weekOfYear, value: index - 3, to: thisWeek),
                   let end = calendar.date(byAdding: .weekOfYear, value: 1, to: start) else { return nil }
-            let total = mySales.filter { $0.placedAt >= start && $0.placedAt < end }.reduce(0) { $0 + $1.subtotal }
-            return ChartPoint(start.formatted(.dateTime.month(.abbreviated).day()), total)
+            let real = mySales.filter { $0.placedAt >= start && $0.placedAt < end }.reduce(0) { $0 + $1.subtotal }
+            return ChartPoint(start.formatted(.dateTime.month(.abbreviated).day()), sampleHistory[index] + real)
         }
     }
 

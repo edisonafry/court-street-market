@@ -449,7 +449,7 @@ struct AdminAccountsView: View {
                             Label(account.type, systemImage: "person.text.rectangle")
                             Label("\(account.orders) orders", systemImage: "bag")
                             if account.reports > 0 {
-                                Label("\(account.reports) reports", systemImage: "flag.fill").foregroundStyle(.orange)
+                                Label(account.reports == 1 ? "1 report" : "\(account.reports) reports", systemImage: "flag.fill").foregroundStyle(.orange)
                             }
                         }
                         .font(.caption)
