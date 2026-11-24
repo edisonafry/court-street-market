@@ -10,6 +10,7 @@ extension MarketStore {
 /// Account > Saved items: every listing the buyer has hearted.
 struct SavedItemsView: View {
     @Environment(MarketStore.self) private var store
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         Group {
@@ -17,12 +18,21 @@ struct SavedItemsView: View {
                 ContentUnavailableView("No saved items", systemImage: "heart")
             } else {
                 ReadableScroll {
-                    LazyVStack(spacing: 12) {
-                        ForEach(store.savedListings) { listing in
-                            ListingRow(listing: listing)
+                    if sizeClass == .regular {
+                        LazyVGrid(columns: Layout.listingColumns, spacing: 18) {
+                            ForEach(store.savedListings) { listing in
+                                ListingCard(listing: listing)
+                            }
                         }
+                        .padding()
+                    } else {
+                        LazyVStack(spacing: 12) {
+                            ForEach(store.savedListings) { listing in
+                                ListingRow(listing: listing)
+                            }
+                        }
+                        .padding()
                     }
-                    .padding()
                 }
             }
         }

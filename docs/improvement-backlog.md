@@ -7,8 +7,9 @@ People can add items too. Use the same format and put the most valuable ones fir
 ## Open
 
 
-- [ ] **Saved items as a grid on iPad** (iPad layout) — `CourtStreet/Shared/SavedItemsView.swift`. The list is one column of `ListingRow` on every size class. Read `@Environment(\.horizontalSizeClass)`. When it is `.regular`, show the same `LazyVGrid(columns: Layout.listingColumns, spacing: 18)` of `ListingCard` that `SearchView` uses. Keep `ListingRow` in a `LazyVStack` on iPhone, and keep `ReadableScroll` with the empty state as it is. Done when: on an iPad simulator hearted items show as a card grid, and on iPhone the list is unchanged.
 - [ ] **Search field placeholder doesn't clip at large text sizes** (accessibility) — `CourtStreet/Shared/Components.swift`, `SearchFieldButton` (`.frame(height: 48)` at about line 222). The fixed height cuts off the `.body` placeholder "Search products or sellers…" when Dynamic Type is set to a large accessibility size. Replace it with `.frame(minHeight: 48)` and `.padding(.vertical, 12)`, keeping the existing padding, background and stroke. Done when: at the largest accessibility text size the placeholder is fully visible on Home and in the Search tab, and at default text size the field is still at least 48 pt tall.
+- [ ] **Empty state when the account search matches nothing** (bug) — `CourtStreet/Admin/AdminViews.swift`, `AdminAccountsView` (the `List` and its `.searchable` modifier, about lines 463 to 476). Typing a query that matches no name or email shows a blank list with no message. Add `.overlay { if results.isEmpty { ContentUnavailableView.search(text: query) } }` to the `List`. Done when: searching "zzz" on the Admin Accounts tab shows the system "No Results" view, and clearing the search brings the rows back.
+- [ ] **Bigger tap target on the listing row ellipsis menu** (accessibility) — `CourtStreet/Seller/SellerListingsView.swift`, the `Menu` label `Image(systemName: "ellipsis.circle").font(.title3)` (about line 144). The icon-only menu has a hit area well under 44 pt. Give the label `.frame(width: 44, height: 44)` and `.contentShape(Rectangle())`, keeping the icon size and the existing `accessibilityLabel`. Done when: the ellipsis hit area is at least 44 x 44 pt in the Accessibility Inspector, and the Edit button, Stock stepper and spacing look unchanged on iPhone and iPad.
 
 ## Done
 
@@ -33,5 +34,6 @@ People can add items too. Use the same format and put the most valuable ones fir
 - [x] **Category chips that scale and have 44 pt tap areas** (accessibility, 2026-11-24) — `CourtStreet/Shared/Components.swift`. Chips grow with Dynamic Type and are at least 44 pt tall.
 - [x] **Bigger hit area on the remove-photo button** (accessibility, 2026-11-24) — `CourtStreet/Seller/CreateListingView.swift`. Remove-photo hit area is 44 x 44 pt; the icon stays in the top-right corner.
 - [x] **Seller weekly-sales chart reads real orders** (bug, 2026-11-24) — `CourtStreet/Seller/SellerDashboardView.swift`, `CourtStreet/Model/MarketStore.swift`. Weekly chart shows the last four calendar weeks from real orders; empty weeks are zero bars.
+- [x] **Saved items as a grid on iPad** (iPad layout, 2026-11-24) — `CourtStreet/Shared/SavedItemsView.swift`. Regular width shows a listing-card grid; iPhone keeps the row list.
 
 ## Blocked
