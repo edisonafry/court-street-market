@@ -43,6 +43,7 @@ struct ProductDetailView: View {
                     ShareLink(item: "\(listing.title) – \(listing.price.usd) on Court Street Market") {
                         Image(systemName: "square.and.arrow.up")
                     }
+                    .accessibilityLabel("Share listing")
                     Button {
                         store.toggleSaved(listing.id)
                     } label: {

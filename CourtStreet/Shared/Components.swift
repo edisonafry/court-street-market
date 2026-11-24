@@ -168,12 +168,12 @@ struct QuantityStepper: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            button("minus", enabled: value > range.lowerBound) { value -= 1 }
+            button("minus", label: "Decrease quantity", enabled: value > range.lowerBound) { value -= 1 }
             Text("\(value)")
                 .font(.headline.monospacedDigit())
                 .frame(minWidth: 34)
                 .contentTransition(.numericText())
-            button("plus", enabled: value < range.upperBound) { value += 1 }
+            button("plus", label: "Increase quantity", enabled: value < range.upperBound) { value += 1 }
         }
         .padding(4)
         .background(Color.primary.opacity(0.06), in: Capsule())
@@ -190,7 +190,7 @@ struct QuantityStepper: View {
         }
     }
 
-    private func button(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    private func button(_ symbol: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.bold))
@@ -200,6 +200,7 @@ struct QuantityStepper: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.35)
+        .accessibilityLabel(label)
     }
 }
 
