@@ -7,7 +7,6 @@ People can add items too. Use the same format and put the most valuable ones fir
 ## Open
 
 
-- [ ] **Welcome title scales with Dynamic Type** (accessibility) — `CourtStreet/Shared/WelcomeView.swift`, the "Court Street Market" title (about line 27, currently `.font(.system(size: 34, weight: .bold, design: .serif))`, which never grows). Replace it with `.font(.largeTitle.weight(.bold)).fontDesign(.serif)` and keep the text centered and allowed to wrap. The default largeTitle size is 34 pt, so the default look doesn't change. Done when: at the largest accessibility text size the title grows and wraps without clipping, and at default size the welcome screen looks the same as before.
 - [ ] **Multi-item orders say how many more items they hold** (copy) — `CourtStreet/Buyer/OrdersView.swift`, `OrderRow` (about line 59). The row shows only `order.lines.first?.title`, so a two-item order reads like a one-item order. When `order.lines.count > 1`, append " + N more" after the first title, with the same subheadline font and one line of truncation. Done when: an order with two or more lines shows its first title followed by "+ N more" (for example "Sun Hat + 1 more"), and single-item orders look the same as before.
 - [ ] **Name the verified-seller badge for VoiceOver on the product page** (accessibility) — `CourtStreet/Buyer/ProductDetailView.swift`, the `checkmark.seal.fill` image next to "Sold by" (about line 107). Add `.accessibilityLabel("Verified seller")`, the same label the Home seller cards use. Done when: VoiceOver on the product page reads "Verified seller" after the seller name, and the visual badge looks the same as before.
 
@@ -41,5 +40,6 @@ People can add items too. Use the same format and put the most valuable ones fir
 - [x] **Honest desktop upload card in the listing form** (copy, 2026-11-24) — `CourtStreet/Seller/CreateListingView.swift`. Card says CSV import is planned; the button shows "Desktop upload isn't in this demo" with no address.
 - [x] **Listing card titles reserve two lines** (accessibility, 2026-11-24) — `CourtStreet/Shared/Components.swift`. Card titles reserve two lines so prices line up across a row.
 - [x] **Seller cards on Home grow with large text** (accessibility, 2026-11-24) — `CourtStreet/Buyer/HomeView.swift`. Home seller cards use minimum and maximum widths instead of fixed ones, so they can grow with text.
+- [x] **Welcome title scales with Dynamic Type** (accessibility, 2026-11-24) — `CourtStreet/Shared/WelcomeView.swift`. Title uses the large-title text style, so it grows with text size and wraps centered.
 
 ## Blocked
