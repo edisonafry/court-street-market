@@ -8,7 +8,7 @@ struct CartView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if store.cart.isEmpty {
+                if store.cartItems.isEmpty {
                     ContentUnavailableView {
                         Label("Your cart is empty", systemImage: "cart")
                     } description: {
@@ -267,7 +267,7 @@ struct CheckoutView: View {
             }
             .buttonStyle(PrimaryButtonStyle(tint: payment == .applePay ? .black : .brand))
             // Disabled while processing so a double tap can't create a duplicate order or charge.
-            .disabled(processing || store.cart.isEmpty || editingAddress || !store.shippingAddress.isComplete)
+            .disabled(processing || store.cartItems.isEmpty || editingAddress || !store.shippingAddress.isComplete)
             .frame(maxWidth: Layout.readable)
             .padding(.horizontal)
             .padding(.vertical, 10)

@@ -113,7 +113,8 @@ final class MarketStore {
 
     // MARK: Buyer – cart
 
-    var cartCount: Int { cart.reduce(0) { $0 + $1.quantity } }
+    /// Badge count. Uses cartItems so lines a seller deactivated or sold out don't count.
+    var cartCount: Int { cartItems.reduce(0) { $0 + $1.line.quantity } }
 
     /// Cart lines that can still be bought, with quantities capped at current stock.
     /// A seller can lower stock or deactivate a listing after it's in someone's cart.

@@ -240,7 +240,7 @@ struct ProductDetailView: View {
     }
 
     private func buyBar(_ listing: Listing) -> some View {
-        let inCart = store.cart.first { $0.listingID == listing.id }?.quantity ?? 0
+        let inCart = store.cartItems.first { $0.line.listingID == listing.id }?.line.quantity ?? 0
         return VStack(spacing: 8) {
             if inCart > 0 {
                 Button {
