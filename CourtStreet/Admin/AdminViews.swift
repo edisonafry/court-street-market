@@ -494,7 +494,7 @@ struct AdminAccountsView: View {
                     }
                 }
             } message: {
-                Text("The user will be signed out and can't buy or sell until reactivated.")
+                Text("This demo only changes the status shown here. Sign-in, buying and selling aren't blocked.")
             }
         }
     }
