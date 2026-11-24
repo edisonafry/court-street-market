@@ -37,6 +37,8 @@ final class MarketStore {
     var orders: [Order]
     var cart: [CartLine] = []
     var saved: Set<UUID> = []
+    /// Most recent first, no duplicates, capped at 8. In memory only, so it resets on launch.
+    var recentlyViewed: [UUID] = []
     var applications: [SellerApplication]
     var accounts: [UserAccount]
     let currentSellerID: UUID
@@ -175,6 +177,12 @@ final class MarketStore {
 
     func toggleSaved(_ id: UUID) {
         if saved.contains(id) { saved.remove(id) } else { saved.insert(id) }
+    }
+
+    func noteViewed(_ id: UUID) {
+        recentlyViewed.removeAll { $0 == id }
+        recentlyViewed.insert(id, at: 0)
+        if recentlyViewed.count > 8 { recentlyViewed.removeLast(recentlyViewed.count - 8) }
     }
 
     /// Splits the unified checkout into one order per seller and decrements inventory.

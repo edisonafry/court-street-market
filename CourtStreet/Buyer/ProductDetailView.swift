@@ -30,8 +30,10 @@ struct ProductDetailView: View {
                         .offset(y: -28)
                         .padding(.bottom, -28)
                     moreLikeThis(listing)
+                    recentlyViewedRow(listing)
                 }
             }
+            .task { store.noteViewed(listingID) }
             .background(Color(UIColor.systemBackground))
             .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
@@ -171,12 +173,26 @@ struct ProductDetailView: View {
         let similar = Array(store.activeListings
             .filter { $0.category == listing.category && $0.id != listing.id && $0.isPurchasable }
             .prefix(6))
-        if !similar.isEmpty {
+        cardRow("More like this", similar)
+    }
+
+    // Recently viewed active listings, most recent first, without the one on screen.
+    @ViewBuilder
+    private func recentlyViewedRow(_ listing: Listing) -> some View {
+        let recent = store.recentlyViewed
+            .compactMap { store.listing($0) }
+            .filter { $0.status == .active && $0.id != listing.id }
+        cardRow("Recently viewed", recent)
+    }
+
+    @ViewBuilder
+    private func cardRow(_ title: String, _ items: [Listing]) -> some View {
+        if !items.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "More like this").padding(.horizontal, 20)
+                SectionHeader(title: title).padding(.horizontal, 20)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 14) {
-                        ForEach(similar) { ListingCard(listing: $0, width: 156) }
+                        ForEach(items) { ListingCard(listing: $0, width: 156) }
                     }
                     .padding(.horizontal, 20)
                 }
