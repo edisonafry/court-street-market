@@ -151,12 +151,17 @@ final class MarketStore {
                                         to: shippingAddress, speed: .standard, handlingDays: listing.shipsInDays)
     }
 
-    func addToCart(_ listing: Listing, quantity: Int = 1) {
+    /// Returns false when stock capped the amount, so the caller can tell the buyer how many are left.
+    @discardableResult
+    func addToCart(_ listing: Listing, quantity: Int = 1) -> Bool {
+        let current = cart.first { $0.listingID == listing.id }?.quantity ?? 0
+        let newQuantity = min(listing.stock, current + quantity)
         if let i = cart.firstIndex(where: { $0.listingID == listing.id }) {
-            cart[i].quantity = min(listing.stock, cart[i].quantity + quantity)
+            cart[i].quantity = newQuantity
         } else {
-            cart.append(CartLine(listingID: listing.id, quantity: min(listing.stock, quantity)))
+            cart.append(CartLine(listingID: listing.id, quantity: newQuantity))
         }
+        return newQuantity == current + quantity
     }
 
     func setQuantity(_ quantity: Int, for listingID: UUID) {

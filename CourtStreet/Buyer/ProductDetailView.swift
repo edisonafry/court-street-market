@@ -214,9 +214,12 @@ struct ProductDetailView: View {
                 .transition(.opacity)
             }
             Button {
-                store.addToCart(listing, quantity: quantity)
-                added += 1
-                store.showToast("Added to cart", symbol: "cart.fill.badge.plus")
+                if store.addToCart(listing, quantity: quantity) {
+                    added += 1
+                    store.showToast("Added to cart", symbol: "cart.fill.badge.plus")
+                } else {
+                    store.showToast("Only \(listing.stock) available", symbol: "exclamationmark.circle.fill")
+                }
             } label: {
                 Text(listing.isPurchasable ? "Add to cart · \((listing.price * Double(quantity)).usd)" : "Sold out")
                     .contentTransition(.numericText())
