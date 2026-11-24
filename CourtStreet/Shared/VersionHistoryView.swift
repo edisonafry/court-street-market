@@ -12,6 +12,12 @@ enum VersionHistory {
     }
 
     static let releases: [Release] = [
+        Release(version: "1.8", date: "Nov 24", changes: [
+            "Real product photos on sample listings (openly licensed, credited in docs/photo-credits.md)",
+            "Listings can have up to 6 photos; the first is the cover",
+            "Product page photo gallery: swipe or tap through photos, with a \"1 of 3\" count",
+            "Use demo photo adds a real sample photo for the chosen category",
+        ]),
         Release(version: "1.7", date: "Nov 24", changes: [
             "Returns and refunds: buyers request a return on a delivered order, sellers refund or decline",
             "Purchase protection: damaged, wrong, or not-as-described items always get a full refund and free return label",

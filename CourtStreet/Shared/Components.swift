@@ -1,15 +1,15 @@
 import SwiftUI
 import UIKit
 
-/// Product imagery: the seller's photo, or category art when the sample listing has none.
+/// Product imagery: the listing's cover photo, or category art when it has none.
 struct ProductArt: View {
-    var photo: Data?
+    var photo: ListingPhoto?
     var symbol: String
     var category: Category
     var cornerRadius: CGFloat = 16
 
     init(listing: Listing, cornerRadius: CGFloat = 16) {
-        photo = listing.photo
+        photo = listing.photos.first
         symbol = listing.symbol
         category = listing.category
         self.cornerRadius = cornerRadius
@@ -22,7 +22,7 @@ struct ProductArt: View {
         self.cornerRadius = cornerRadius
     }
 
-    init(photo: Data?, symbol: String, category: Category, cornerRadius: CGFloat = 16) {
+    init(photo: ListingPhoto?, symbol: String, category: Category, cornerRadius: CGFloat = 16) {
         self.photo = photo
         self.symbol = symbol
         self.category = category
@@ -33,7 +33,7 @@ struct ProductArt: View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             ZStack {
-                if let photo, let image = UIImage(data: photo) {
+                if let image = photo?.image {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
@@ -56,6 +56,55 @@ struct ProductArt: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .accessibilityHidden(true)
+    }
+}
+
+/// Swipeable photos for the product page, with a "2 of 3" count. Swipe or tap to see the next photo.
+/// One photo (or none) shows plain ProductArt.
+struct ProductGallery: View {
+    let listing: Listing
+    @State private var current: Int? = 0
+
+    private var page: Int { current ?? 0 }
+
+    var body: some View {
+        if listing.photos.count > 1 {
+            // A paging scroll view instead of a page-style TabView, which doesn't swipe reliably
+            // inside the product page's stretchy header.
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(Array(listing.photos.enumerated()), id: \.offset) { index, photo in
+                        ProductArt(photo: photo, symbol: listing.symbol, category: listing.category, cornerRadius: 0)
+                            .containerRelativeFrame(.horizontal)
+                            .id(index)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollIndicators(.hidden)
+            .scrollPosition(id: $current)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                withAnimation(.smooth) { current = (page + 1) % listing.photos.count }
+            }
+            .accessibilityElement()
+            .accessibilityLabel("Photo \(page + 1) of \(listing.photos.count)")
+            .accessibilityHint("Double-tap for the next photo")
+            .accessibilityAddTraits(.isButton)
+            .overlay(alignment: .bottomTrailing) {
+                Text("\(page + 1) of \(listing.photos.count)")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(.trailing, 14)
+                    .padding(.bottom, 40)
+                    .accessibilityHidden(true)
+            }
+        } else {
+            ProductArt(listing: listing, cornerRadius: 0)
+        }
     }
 }
 

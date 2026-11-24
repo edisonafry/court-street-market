@@ -67,7 +67,7 @@ struct ProductDetailView: View {
     private func hero(_ listing: Listing) -> some View {
         GeometryReader { geo in
             let minY = geo.frame(in: .scrollView).minY
-            ProductArt(listing: listing, cornerRadius: 0)
+            ProductGallery(listing: listing)
                 .frame(width: geo.size.width, height: heroHeight + max(0, minY))
                 .offset(y: -max(0, minY))
         }

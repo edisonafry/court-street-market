@@ -80,52 +80,54 @@ enum SampleData {
 
         func item(_ title: String, _ price: Double, _ cat: Category, _ cond: Condition, _ seller: Seller,
                   _ symbol: String, stock: Int = 1, sku: String? = nil, days: Double, rating: Double = 4.8,
-                  reviews: Int = 0, lb: Double, status: ListingStatus = .active, _ details: String) -> Listing {
+                  reviews: Int = 0, lb: Double, status: ListingStatus = .active, photos: [String] = [],
+                  _ details: String) -> Listing {
             Listing(id: UUID(), title: title, price: price, category: cat, condition: cond, details: details,
-                    sellerID: seller.id, stock: stock, sku: sku, symbol: symbol, photo: nil, status: status,
+                    sellerID: seller.id, stock: stock, sku: sku, symbol: symbol,
+                    photos: photos.map { .asset("listing-\($0)") }, status: status,
                     createdAt: .daysAgo(days), rating: rating, reviewCount: reviews, shipsInDays: 2,
                     weightLb: lb)
         }
 
-        let daypack = item("Canvas daypack", 48, .bags, .new, northline, "backpack.fill", stock: 12, sku: "NLG-DP-SND", days: 0.3, rating: 4.9, reviews: 32, lb: 2.4,
+        let daypack = item("Canvas daypack", 48, .bags, .new, northline, "backpack.fill", stock: 12, sku: "NLG-DP-SND", days: 11, rating: 4.9, reviews: 32, lb: 2.4,
                            "Cotton canvas, 18 L, padded laptop sleeve. Water-resistant lining and leather pulls.")
-        let tote = item("Waxed market tote", 36, .bags, .new, northline, "bag.fill", stock: 2, sku: "NLG-TT-OLV", days: 4, rating: 4.8, reviews: 19, lb: 1.6,
-                        "Waxed canvas tote with an interior pocket and reinforced handles. Olive.")
-        let wallet = item("Leather card wallet", 22, .bags, .new, northline, "wallet.pass.fill", stock: 9, sku: "NLG-WL-BRN", days: 9, rating: 4.7, reviews: 41, lb: 0.3,
-                          "Slim vegetable-tanned leather wallet with four card slots.")
+        let tote = item("Waxed market tote", 36, .bags, .new, northline, "bag.fill", stock: 2, sku: "NLG-TT-OLV", days: 4, rating: 4.8, reviews: 19, lb: 1.6, photos: ["tote", "tote-2"],
+                        "Waxed canvas tote with an interior pocket and reinforced handles. Brown with a natural base.")
+        let wallet = item("Leather phone sleeve", 22, .bags, .new, northline, "wallet.pass.fill", stock: 9, sku: "NLG-WL-BRN", days: 9, rating: 4.7, reviews: 41, lb: 0.3, photos: ["wallet"],
+                          "Hand-stitched vegetable-tanned leather sleeve that fits most phones.")
         let sling = item("Ripstop sling bag", 30, .bags, .new, northline, "bag.fill", stock: 0, sku: "NLG-SL-BLK", days: 14, rating: 4.6, reviews: 11, lb: 1.0,
                          status: .rejected(reason: "Photo doesn't match the description. Please upload a photo of the sling bag."),
                          "Lightweight ripstop sling with a hidden back pocket.")
-        let crewneck = item("Green crewneck sweatshirt", 34, .apparel, .new, threads, "tshirt.fill", stock: 6, days: 1, rating: 4.8, reviews: 27, lb: 1.4,
+        let crewneck = item("Green crewneck sweatshirt", 34, .apparel, .new, threads, "tshirt.fill", stock: 6, days: 13, rating: 4.8, reviews: 27, lb: 1.4,
                             "Heavyweight fleece crewneck in forest green. Screen-printed in house.")
-        let denim = item("Vintage denim jacket", 45, .apparel, .used, avery, "hanger", days: 2, rating: 4.7, reviews: 3, lb: 2.0,
-                         "Broken-in 90s denim jacket, men's medium. No rips or stains.")
+        let denim = item("Vintage denim jacket", 45, .apparel, .used, avery, "hanger", days: 2, rating: 4.7, reviews: 3, lb: 2.0, photos: ["denim"],
+                         "Short-sleeve denim jacket, men's medium. No rips or stains.")
         let accounting = item("Intro to Financial Accounting, 4th ed.", 40, .books, .used, books, "book.closed.fill", stock: 3, days: 3, rating: 4.9, reviews: 56, lb: 3.2,
                               "Common intro accounting text. Light highlighting in the first three chapters.")
-        let poetry = item("Contemporary poetry anthology", 12, .books, .likeNew, books, "text.book.closed.fill", stock: 4, days: 6, rating: 5.0, reviews: 8, lb: 0.8,
+        let poetry = item("Contemporary poetry anthology", 12, .books, .likeNew, books, "text.book.closed.fill", stock: 4, days: 6, rating: 5.0, reviews: 8, lb: 0.8, photos: ["poetry"],
                           "Paperback anthology of contemporary American poets. Like new.")
-        let headphones = item("Noise-cancelling headphones", 120, .electronics, .used, jordan, "headphones", days: 1.5, rating: 4.9, reviews: 4, lb: 1.5,
+        let headphones = item("Noise-cancelling headphones", 120, .electronics, .used, jordan, "headphones", days: 1.5, rating: 4.9, reviews: 4, lb: 1.5, photos: ["headphones", "headphones-2"],
                               "Over-ear wireless headphones with case and cable. Battery still lasts all day.")
-        let calculator = item("TI-84 Plus graphing calculator", 55, .electronics, .used, jordan, "plus.forwardslash.minus", days: 5, rating: 4.9, reviews: 4, lb: 0.9,
-                              "Works perfectly, includes cover and fresh batteries.")
-        let fridge = item("Compact mini fridge", 70, .home, .used, avery, "refrigerator.fill", days: 2.5, rating: 4.7, reviews: 3, lb: 42,
+        let calculator = item("Graphing calculator", 55, .electronics, .used, jordan, "plus.forwardslash.minus", days: 5, rating: 4.9, reviews: 4, lb: 0.9, photos: ["calculator", "calculator-2"],
+                              "Works perfectly for calculus and stats. Includes cover and fresh batteries.")
+        let fridge = item("Compact mini fridge", 70, .home, .used, avery, "refrigerator.fill", days: 2.5, rating: 4.7, reviews: 3, lb: 42, photos: ["fridge"],
                           "3.1 cu ft with freezer compartment. Ships boxed and padded.")
-        let lamp = item("Adjustable desk lamp", 25, .home, .likeNew, avery, "lamp.desk.fill", days: 7, rating: 4.7, reviews: 3, lb: 3.0,
-                        "LED desk lamp with three brightness levels and a USB port.")
-        let mugs = item("Stoneware mug set (4)", 32, .home, .new, ceramics, "mug.fill", stock: 5, days: 0.8, rating: 5.0, reviews: 22, lb: 6.5,
+        let lamp = item("Sculptural desk lamp", 25, .home, .likeNew, avery, "lamp.desk.fill", days: 7, rating: 4.7, reviews: 3, lb: 3.0, photos: ["lamp"],
+                        "White LED desk lamp with a bent-metal arm and three brightness levels.")
+        let mugs = item("Stoneware mug set (4)", 32, .home, .new, ceramics, "mug.fill", stock: 5, days: 12, rating: 5.0, reviews: 22, lb: 6.5,
                         "Four 12 oz mugs glazed in river green. Dishwasher safe.")
-        let planter = item("Hand-thrown planter", 28, .art, .new, ceramics, "leaf.fill", stock: 7, days: 3.5, rating: 5.0, reviews: 15, lb: 4.0,
-                           "Speckled stoneware planter with drainage hole and saucer.")
+        let planter = item("Hand-thrown planter", 28, .art, .new, ceramics, "leaf.fill", stock: 7, days: 3.5, rating: 5.0, reviews: 15, lb: 4.0, photos: ["planter", "planter-2"],
+                           "White-glazed stoneware planter with a drainage hole and saucer.")
         let print = item("Main Street letterpress print", 18, .art, .new, ceramics, "photo.artframe", stock: 10, days: 8, rating: 4.9, reviews: 10, lb: 0.6,
                          "8×10 letterpress print of a classic downtown storefront on cotton paper.")
-        let bike = item("Refurbished hybrid bike", 180, .outdoor, .used, cycle, "bicycle", stock: 2, days: 1.2, rating: 4.6, reviews: 18, lb: 32,
+        let bike = item("Refurbished hybrid bike", 180, .outdoor, .used, cycle, "bicycle", stock: 2, days: 1.2, rating: 4.6, reviews: 18, lb: 32, photos: ["bike", "bike-2"],
                         "Tuned up with new tires and brake pads. 54 cm frame. Ships 85% assembled.")
-        let hammock = item("Packable camping hammock", 30, .outdoor, .new, cycle, "tent.fill", stock: 8, days: 10, rating: 4.5, reviews: 9, lb: 1.6,
+        let hammock = item("Packable camping hammock", 30, .outdoor, .new, cycle, "tent.fill", stock: 8, days: 10, rating: 4.5, reviews: 9, lb: 1.6, photos: ["hammock", "hammock-2"],
                            "Parachute nylon hammock with tree straps. Packs down to the size of a water bottle.")
-        let armchair = item("Mid-century armchair", 85, .furniture, .used, avery, "chair.lounge.fill", days: 4.5, rating: 4.7, reviews: 3, lb: 38,
-                            "Walnut frame with green upholstery. Ships freight-wrapped.")
-        let shelf = item("Five-shelf bookcase", 60, .furniture, .used, jordan, "cabinet.fill", days: 6.5, rating: 4.9, reviews: 4, lb: 45,
-                         "Sturdy laminate bookcase, ships flat-packed.")
+        let armchair = item("Modernist sling chair", 85, .furniture, .used, avery, "chair.lounge.fill", days: 4.5, rating: 4.7, reviews: 3, lb: 38, photos: ["armchair", "armchair-2"],
+                            "Bauhaus-style chrome tube frame with an orange canvas sling seat. Ships freight-wrapped.")
+        let shelf = item("Five-shelf bookcase", 60, .furniture, .used, jordan, "cabinet.fill", days: 6.5, rating: 4.9, reviews: 4, lb: 45, photos: ["shelf"],
+                         "Sturdy wooden bookcase. Books not included. Ships flat-packed.")
         let barCart = item("Brass bar cart", 65, .furniture, .used, jordan, "cabinet.fill", days: 0.2, rating: 0, reviews: 0, lb: 30,
                            status: .pendingReview(reason: "Possible prohibited item: “alcohol”"),
                            "Two-tier brass cart. Comes with a set of alcohol glasses and a bottle opener.")
@@ -149,7 +151,8 @@ enum SampleData {
                    payment: PaymentMethod, daysAgo: Double, status: OrderStatus,
                    tracking: String? = nil, labelPurchased: Bool = false) -> Order {
             let lines = items.map { l, qty in
-                OrderLine(listingID: l.id, title: l.title, price: l.price, quantity: qty, symbol: l.symbol, category: l.category)
+                OrderLine(listingID: l.id, title: l.title, price: l.price, quantity: qty, symbol: l.symbol, category: l.category,
+                          photo: l.photos.first)
             }
             let weight = items.reduce(0) { $0 + $1.0.weightLb * Double($1.1) }
             let placed = Date.daysAgo(daysAgo)
