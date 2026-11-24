@@ -105,6 +105,7 @@ struct ProductDetailView: View {
                                 Text("Sold by \(seller.name)").font(.subheadline.weight(.semibold))
                                 if seller.verified {
                                     Image(systemName: "checkmark.seal.fill").font(.caption).foregroundStyle(Color.brand)
+                                        .accessibilityLabel("Verified seller")
                                 }
                             }
                             Text("\(seller.location) · View shop →").font(.caption).foregroundStyle(.secondary)
