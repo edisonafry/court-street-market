@@ -202,6 +202,7 @@ struct CreateListingView: View {
             VStack(alignment: .leading, spacing: 6) {
                 label("Product title", required: true, issue: .title)
                 TextField("e.g. Canvas daypack", text: $draft.title)
+                    .accessibilityLabel("Product title")
                     .focused($focus, equals: .title)
                     .submitLabel(.next)
                     .onSubmit { focus = .description }
@@ -341,6 +342,7 @@ struct CreateListingView: View {
                 }
             }
             TextField("Material, size, wear, what's included…", text: $draft.details, axis: .vertical)
+                .accessibilityLabel("Description")
                 .lineLimit(4...8)
                 .focused($focus, equals: .description)
                 .fieldStyle(error: attemptedSubmit && issues.contains(.description))
@@ -354,6 +356,7 @@ struct CreateListingView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     label("Price (USD)", required: true, issue: .price)
                     TextField("$0.00", text: $priceText)
+                        .accessibilityLabel("Price (USD)")
                         .keyboardType(.decimalPad)
                         .focused($focus, equals: .price)
                         .fieldStyle(error: attemptedSubmit && issues.contains(.price))
@@ -365,6 +368,7 @@ struct CreateListingView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         label("Stock", required: false)
                         TextField("1", value: $draft.stock, format: .number)
+                            .accessibilityLabel("Stock")
                             .keyboardType(.numberPad)
                             .focused($focus, equals: .stock)
                             .fieldStyle(error: false)
@@ -376,6 +380,7 @@ struct CreateListingView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     label("SKU (optional)", required: false)
                     TextField("NLG-DP-SND", text: $draft.sku)
+                        .accessibilityLabel("SKU (optional)")
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
                         .focused($focus, equals: .sku)
