@@ -112,6 +112,14 @@ private struct CartLineRow: View {
     }
 }
 
+/// Tax wording for the cart and checkout. An empty state asks for one, a 0% state says so,
+/// and any other state keeps the rate label passed in as `taxable`.
+private func taxWording(for state: String, taxable: String) -> String {
+    if state.isEmpty { return "Estimated tax (enter a state)" }
+    if SalesTax.rate(for: state) == 0 { return "Sales tax (none in \(state))" }
+    return taxable
+}
+
 struct SummaryCard: View {
     let subtotal: Double
     let shipping: Double
@@ -123,7 +131,7 @@ struct SummaryCard: View {
         VStack(spacing: 10) {
             row("Subtotal", subtotal.usd)
             row("Shipping", shipping == 0 ? "Free" : shipping.usd)
-            row("Estimated tax (\(SalesTax.label(for: taxState)))", tax.usd)
+            row(taxWording(for: taxState, taxable: "Estimated tax (\(SalesTax.label(for: taxState)))"), tax.usd)
             HStack {
                 Text("Buyer fees")
                 Spacer()
@@ -451,7 +459,7 @@ struct AddressForm: View {
                         .foregroundStyle(.red)
                 }
             } else {
-                Label("Tax: \(SalesTax.label(for: address.state)) · rates update live", systemImage: "checkmark.circle.fill")
+                Label("\(taxWording(for: address.state, taxable: "Tax: \(SalesTax.label(for: address.state))")) · rates update live", systemImage: "checkmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(Color.brand)
             }
