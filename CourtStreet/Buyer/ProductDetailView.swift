@@ -253,14 +253,16 @@ struct ProductDetailView: View {
                 .transition(.opacity)
             }
             Button {
+                // addToCart tops the cart up to the stock limit, so say what was actually added.
+                let room = max(0, listing.stock - inCart)
                 if store.addToCart(listing, quantity: quantity) {
                     added += 1
                     store.showToast("Added to cart", symbol: "cart.fill.badge.plus")
+                } else if room == 0 {
+                    store.showToast("All \(listing.stock) are already in your cart", symbol: "exclamationmark.circle.fill")
                 } else {
-                    let message = inCart > 0
-                        ? "Only \(max(0, listing.stock - inCart)) more available"
-                        : "Only \(listing.stock) available"
-                    store.showToast(message, symbol: "exclamationmark.circle.fill")
+                    added += 1
+                    store.showToast("Added the last \(room) in stock", symbol: "cart.fill.badge.plus")
                 }
             } label: {
                 Text(listing.isPurchasable ? "Add to cart · \((listing.price * Double(quantity)).usd)" : "Sold out")
