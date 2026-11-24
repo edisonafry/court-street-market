@@ -7,8 +7,9 @@ People can add items too. Use the same format and put the most valuable ones fir
 ## Open
 
 
-- [ ] **Multi-item orders say how many more items they hold** (copy) — `CourtStreet/Buyer/OrdersView.swift`, `OrderRow` (about line 59). The row shows only `order.lines.first?.title`, so a two-item order reads like a one-item order. When `order.lines.count > 1`, append " + N more" after the first title, with the same subheadline font and one line of truncation. Done when: an order with two or more lines shows its first title followed by "+ N more" (for example "Sun Hat + 1 more"), and single-item orders look the same as before.
 - [ ] **Name the verified-seller badge for VoiceOver on the product page** (accessibility) — `CourtStreet/Buyer/ProductDetailView.swift`, the `checkmark.seal.fill` image next to "Sold by" (about line 107). Add `.accessibilityLabel("Verified seller")`, the same label the Home seller cards use. Done when: VoiceOver on the product page reads "Verified seller" after the seller name, and the visual badge looks the same as before.
+- [ ] **Stock toast counts what is left after the cart** (copy) — `CourtStreet/Buyer/ProductDetailView.swift`, `buyBar` (the "Only N available" toast, about line 259). `inCart` is already computed in that function. When `inCart > 0`, show "Only \(max(0, listing.stock - inCart)) more available" instead of the total stock. With nothing in the cart, keep "Only N available". Done when: with 3 in the cart and stock 5, tapping Add to cart for 3 shows "Only 2 more available", and the cart still holds 5.
+- [ ] **Announce the selected rejection reason to VoiceOver** (accessibility) — `CourtStreet/Admin/AdminViews.swift`, `RejectReasonSheet` (the preset `Button`s, about lines 392–400). The checkmark marks the chosen preset visually only. Add `.accessibilityAddTraits(reason == preset ? .isSelected : [])` to each preset button label and keep the checkmark. Done when: with VoiceOver on, the preset that matches the reason is announced as selected and the others are not, and the sheet looks the same.
 
 ## Done
 
@@ -41,5 +42,6 @@ People can add items too. Use the same format and put the most valuable ones fir
 - [x] **Listing card titles reserve two lines** (accessibility, 2026-11-24) — `CourtStreet/Shared/Components.swift`. Card titles reserve two lines so prices line up across a row.
 - [x] **Seller cards on Home grow with large text** (accessibility, 2026-11-24) — `CourtStreet/Buyer/HomeView.swift`. Home seller cards use minimum and maximum widths instead of fixed ones, so they can grow with text.
 - [x] **Welcome title scales with Dynamic Type** (accessibility, 2026-11-24) — `CourtStreet/Shared/WelcomeView.swift`. Title uses the large-title text style, so it grows with text size and wraps centered.
+- [x] **Multi-item orders say how many more items they hold** (copy, 2026-11-24) — `CourtStreet/Buyer/OrdersView.swift`. Order rows with more than one item show "+ N more" after the first title.
 
 ## Blocked

@@ -56,7 +56,14 @@ struct OrderRow: View {
                     Spacer()
                     StatusPill(text: order.status.shortTitle, color: order.status.color)
                 }
-                Text(order.lines.first?.title ?? "").font(.subheadline).lineLimit(1)
+                HStack(spacing: 0) {
+                    Text(order.lines.first?.title ?? "").lineLimit(1)
+                    if order.lines.count > 1 {
+                        // The suffix keeps its width so long titles truncate before "+ N more".
+                        Text(" + \(order.lines.count - 1) more").lineLimit(1).layoutPriority(1)
+                    }
+                }
+                .font(.subheadline)
                 HStack {
                     Text("\(subtitle) · \(order.placedAt.shortDate)")
                     Spacer()
