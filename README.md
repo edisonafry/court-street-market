@@ -61,7 +61,7 @@ Everything runs on built-in sample data, and the data resets every time the app 
 |---|---|
 | **Team 3:** Gabriel Boyden, Milan Djukic, Edison Fry, Owen Orille, Max Russ, Owen Sahr | Analysis & Design team; built this prototype |
 | **Professor Scavo** | AIS 2200 instructor; grades each project activity and gives written feedback |
-| **Highland Software stakeholders** | The client in the course case. In the Discovery Session, stakeholder Dan asked for listing assistance. One PA3 slide spells the company "Hyland"; the memo and archive use "Highland". |
+| **Hyland Software stakeholders** | The client in the course case. In the Discovery Session, stakeholder Dan asked for listing assistance. One PA3 slide spells the company "Hyland"; the memo and archive use "Hyland". |
 | **Industry mentor** | Course mentor whose schedule moved the PA3 presentations to November 17 |
 
 Questions about grading, deadlines, or the assignment go to Professor Scavo through Canvas, Microsoft Teams, or email.
@@ -70,7 +70,7 @@ Questions about grading, deadlines, or the assignment go to Professor Scavo thro
 
 ## Project background
 
-**The client:** Highland Software runs an existing online marketplace.
+**The client:** Hyland Software runs an existing online marketplace.
 
 **The problem:** The app looks outdated, and financial performance and user engagement are declining. Navigation is confusing, and vendor onboarding and item approvals are done by hand, which creates bottlenecks.
 
