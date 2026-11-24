@@ -177,12 +177,12 @@ struct ProductDetailView: View {
         cardRow("More like this", similar)
     }
 
-    // Recently viewed active listings, most recent first, without the one on screen.
+    // Recently viewed listings that can still be bought, most recent first, without the one on screen.
     @ViewBuilder
     private func recentlyViewedRow(_ listing: Listing) -> some View {
         let recent = store.recentlyViewed
             .compactMap { store.listing($0) }
-            .filter { $0.status == .active && $0.id != listing.id }
+            .filter { $0.isPurchasable && $0.id != listing.id }
         cardRow("Recently viewed", recent)
     }
 

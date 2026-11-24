@@ -320,6 +320,12 @@ struct Order: Identifiable, Equatable {
     var shipping: Double
     var payment: PaymentMethod
     var address: String
+    /// The address on one line without the buyer's name, for screens that already show the name.
+    var shipToLine: String {
+        var parts = address.split(separator: "\n").map(String.init)
+        if parts.first == buyerName { parts.removeFirst() }
+        return parts.joined(separator: ", ")
+    }
     var placedAt: Date
     var status: OrderStatus
     var carrier: Carrier?
