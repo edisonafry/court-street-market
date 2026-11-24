@@ -11,14 +11,15 @@ Court Street Market is a native SwiftUI prototype of a general online marketplac
 ## Working rules
 
 1. **Commit and push after every finished change, without asking.** Build first. Push only when the build succeeds, so GitHub never holds a broken or half-finished state. Push once per change, not after every file edit.
-2. **Work directly on `main`.** Don't create feature branches unless an experiment is genuinely risky, and merge it back once it works.
-3. **Never force-push**, never rewrite pushed history, and never push to any repo other than `origin` (`github.com/edisonafry/court-street-market`, private).
-4. **GitHub account:** use `edisonafry` only. Never use the `vytalresearch-commits` account for this project.
-5. **No personal emails, phone numbers, or credentials** in the repo. Refer people to Canvas or Microsoft Teams instead.
-6. **Don't change git config** (user.name or user.email). Leave that to the user.
-7. **Write commit messages that describe the change** in plain language, for example "Fix cart total when shipping is free".
-8. **Keep the README in sync.** If a change affects a requirement's status, a demo step, a shortcut, or a known limitation, update the matching README section in the same commit.
-9. **Update the Current status section at the bottom of this file** before you end a working session, so the next agent (or the other tool) can pick up where you stopped.
+2. **Bump the prototype version on every push to `main`.** Run `scripts/bump-version.sh` (1.1 → 1.2 → 1.3 …) and include the change in the push. The version shows only in the Admin role (Account → About), from `CourtStreet/App/AppVersion.swift`. A pre-push hook blocks pushes to `main` that don't change it; install it once per clone with `cp scripts/hooks/pre-push .git/hooks/pre-push`. Pushes to `auto-improve` don't bump; when merging `auto-improve` into `main`, add a bump commit.
+3. **Work directly on `main`.** Don't create feature branches unless an experiment is genuinely risky, and merge it back once it works.
+4. **Never force-push**, never rewrite pushed history, and never push to any repo other than `origin` (`github.com/edisonafry/court-street-market`, private).
+5. **GitHub account:** use `edisonafry` only. Never use the `vytalresearch-commits` account for this project.
+6. **No personal emails, phone numbers, or credentials** in the repo. Refer people to Canvas or Microsoft Teams instead.
+7. **Don't change git config** (user.name or user.email). Leave that to the user.
+8. **Write commit messages that describe the change** in plain language, for example "Fix cart total when shipping is free".
+9. **Keep the README in sync.** If a change affects a requirement's status, a demo step, a shortcut, or a known limitation, update the matching README section in the same commit.
+10. **Update the Current status section at the bottom of this file** before you end a working session, so the next agent (or the other tool) can pick up where you stopped.
 
 ## Build and run
 

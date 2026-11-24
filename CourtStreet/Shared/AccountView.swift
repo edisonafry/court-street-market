@@ -84,7 +84,10 @@ struct AccountView: View {
                     } label: {
                         Label("Version 1 scope", systemImage: "list.bullet.clipboard")
                     }
-                    LabeledContent("Prototype", value: "Court Street Market 1.0")
+                    // Version is for the team's admin demo only; buyers and sellers don't see it.
+                    if store.role == .admin {
+                        LabeledContent("Prototype", value: "Version \(AppVersion.prototype)")
+                    }
                 } header: {
                     Text("About")
                 } footer: {

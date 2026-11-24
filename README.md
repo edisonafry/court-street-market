@@ -49,6 +49,8 @@ Requires a Mac with **Xcode 26 or later** (built and tested with Xcode 27.2). Th
 
 On the welcome screen, tap **Buyer**, **Seller**, or **Admin** to jump into that role. The **Account** tab has a role switcher, so you can move between roles without signing out.
 
+The prototype version (1.1, 1.2, …) appears only when signed in as **Admin**, under Account → About. It goes up by 0.1 with every push to `main` (`scripts/bump-version.sh`; install the check with `cp scripts/hooks/pre-push .git/hooks/pre-push`).
+
 Everything runs on built-in sample data, and the data resets every time the app relaunches. There is no backend, and no real payments, shipping labels, or emails are sent.
 
 ---

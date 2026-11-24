@@ -1,0 +1,16 @@
+#!/bin/sh
+# Blocks a push to main unless it changes the prototype version.
+# Install: cp scripts/hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+f=CourtStreet/App/AppVersion.swift
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "refs/heads/main" ] || continue
+  [ "$local_sha" = "$zero" ] && continue                      # deleting the branch
+  [ "$remote_sha" = "$zero" ] && continue                     # first push of main
+  if git diff --quiet "$remote_sha" "$local_sha" -- "$f"; then
+    echo "pre-push: this push to main doesn't change the prototype version." >&2
+    echo "Run scripts/bump-version.sh, commit, and push again." >&2
+    exit 1
+  fi
+done
+exit 0
