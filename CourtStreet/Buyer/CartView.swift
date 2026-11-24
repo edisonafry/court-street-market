@@ -102,6 +102,8 @@ private struct CartLineRow: View {
                         withAnimation(.smooth) { store.removeFromCart(listing.id) }
                     } label: {
                         Image(systemName: "trash")
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Remove \(listing.title)")
                 }

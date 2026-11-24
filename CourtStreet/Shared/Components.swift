@@ -399,9 +399,11 @@ struct ListingCard: View {
                 .frame(width: 34, height: 34)
                 .background(.black.opacity(0.22), in: Circle())
                 .contentTransition(.symbolEffect(.replace))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(8)
+        .padding(3)
         .sensoryFeedback(.impact(weight: .light), trigger: saved)
         .accessibilityLabel(saved ? "Remove from saved" : "Save")
     }
