@@ -151,8 +151,10 @@ struct CreateListingView: View {
                                         .font(.title3)
                                         .symbolRenderingMode(.palette)
                                         .foregroundStyle(.white, .black.opacity(0.5))
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Circle())
                                 }
-                                .padding(6)
+                                .padding(-5)
                                 .accessibilityLabel("Remove photo")
                             }
                             .transition(.scale.combined(with: .opacity))
