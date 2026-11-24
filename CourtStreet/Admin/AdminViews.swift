@@ -50,7 +50,7 @@ struct AdminOverviewView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     LazyVGrid(columns: Layout.statColumns(sizeClass), spacing: 12) {
                         StatTile(title: "Sales volume (30 days)", value: gmv.usdWhole, symbol: "dollarsign.circle.fill")
-                        StatTile(title: "Commission earned", value: (gmv * MarketStore.serviceFeeRate).usdWhole,
+                        StatTile(title: "Service fees earned", value: (gmv * MarketStore.serviceFeeRate).usdWhole,
                                  symbol: "percent", tint: .purple)
                         StatTile(title: "Active listings", value: (1_284 + store.activeListings.count).formatted(),
                                  symbol: "square.grid.2x2.fill", tint: .orange)

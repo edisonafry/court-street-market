@@ -123,7 +123,7 @@ struct SummaryCard: View {
             row("Shipping", shipping == 0 ? "Free" : shipping.usd)
             row("Estimated tax (\(SalesTax.label(for: taxState)))", tax.usd)
             HStack {
-                Text("Marketplace fees")
+                Text("Buyer fees")
                 Spacer()
                 Text("$0.00").foregroundStyle(Color.brand).fontWeight(.semibold)
             }
