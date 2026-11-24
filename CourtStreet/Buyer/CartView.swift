@@ -8,7 +8,7 @@ struct CartView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if store.cart.isEmpty {
+                if store.cartItems.isEmpty {
                     ContentUnavailableView {
                         Label("Your cart is empty", systemImage: "cart")
                     } description: {
@@ -102,12 +102,22 @@ private struct CartLineRow: View {
                         withAnimation(.smooth) { store.removeFromCart(listing.id) }
                     } label: {
                         Image(systemName: "trash")
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Remove \(listing.title)")
                 }
             }
         }
     }
+}
+
+/// Tax wording for the cart and checkout. An empty state asks for one, a 0% state says so,
+/// and any other state keeps the rate label passed in as `taxable`.
+private func taxWording(for state: String, taxable: String) -> String {
+    if state.isEmpty { return "Estimated tax (enter a state)" }
+    if SalesTax.rate(for: state) == 0 { return "Sales tax (none in \(state))" }
+    return taxable
 }
 
 struct SummaryCard: View {
@@ -121,7 +131,7 @@ struct SummaryCard: View {
         VStack(spacing: 10) {
             row("Subtotal", subtotal.usd)
             row("Shipping", shipping == 0 ? "Free" : shipping.usd)
-            row("Estimated tax (\(SalesTax.label(for: taxState)))", tax.usd)
+            row(taxWording(for: taxState, taxable: "Estimated tax (\(SalesTax.label(for: taxState)))"), tax.usd)
             HStack {
                 Text("Buyer fees")
                 Spacer()
@@ -257,7 +267,7 @@ struct CheckoutView: View {
             }
             .buttonStyle(PrimaryButtonStyle(tint: payment == .applePay ? .black : .brand))
             // Disabled while processing so a double tap can't create a duplicate order or charge.
-            .disabled(processing || store.cart.isEmpty || editingAddress || !store.shippingAddress.isComplete)
+            .disabled(processing || store.cartItems.isEmpty || editingAddress || !store.shippingAddress.isComplete)
             .frame(maxWidth: Layout.readable)
             .padding(.horizontal)
             .padding(.vertical, 10)
@@ -304,6 +314,11 @@ struct CheckoutView: View {
                     }
                     .font(.caption)
                     Text(shipment.quote.arrivalText).font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                    if shipment.quote.service.speed != store.deliverySpeed {
+                        Label("Express is only available up to 70 lb, so this package ships Standard.", systemImage: "info.circle")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .padding(12)
                 .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -444,7 +459,7 @@ struct AddressForm: View {
                         .foregroundStyle(.red)
                 }
             } else {
-                Label("Tax: \(SalesTax.label(for: address.state)) · rates update live", systemImage: "checkmark.circle.fill")
+                Label("\(taxWording(for: address.state, taxable: "Tax: \(SalesTax.label(for: address.state))")) · rates update live", systemImage: "checkmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(Color.brand)
             }

@@ -219,7 +219,8 @@ struct SearchFieldButton: View {
             .font(.body)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 14)
-            .frame(height: 48)
+            .padding(.vertical, 12)
+            .frame(minHeight: 48)
             .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.hairline.opacity(0.6)))
         }
@@ -242,7 +243,8 @@ struct ChipButton: View {
             }
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 14)
-            .frame(height: 36)
+            .frame(minHeight: 36)
+            .padding(.vertical, 4)
             .foregroundStyle(selected ? .white : .primary)
             .background(selected ? Color.brand : Color.cardBackground, in: Capsule())
             .overlay(Capsule().strokeBorder(selected ? .clear : Color.hairline.opacity(0.6)))
@@ -364,7 +366,7 @@ struct ListingCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(listing.title)
                         .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
+                        .lineLimit(2, reservesSpace: true)
                     Text(store.seller(listing.sellerID)?.name ?? "")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -399,9 +401,11 @@ struct ListingCard: View {
                 .frame(width: 34, height: 34)
                 .background(.black.opacity(0.22), in: Circle())
                 .contentTransition(.symbolEffect(.replace))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(8)
+        .padding(3)
         .sensoryFeedback(.impact(weight: .light), trigger: saved)
         .accessibilityLabel(saved ? "Remove from saved" : "Save")
     }

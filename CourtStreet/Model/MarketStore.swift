@@ -37,6 +37,8 @@ final class MarketStore {
     var orders: [Order]
     var cart: [CartLine] = []
     var saved: Set<UUID> = []
+    /// Most recent first, no duplicates, capped at 8. In memory only, so it resets on launch.
+    var recentlyViewed: [UUID] = []
     var applications: [SellerApplication]
     var accounts: [UserAccount]
     let currentSellerID: UUID
@@ -111,7 +113,8 @@ final class MarketStore {
 
     // MARK: Buyer – cart
 
-    var cartCount: Int { cart.reduce(0) { $0 + $1.quantity } }
+    /// Badge count. Uses cartItems so lines a seller deactivated or sold out don't count.
+    var cartCount: Int { cartItems.reduce(0) { $0 + $1.line.quantity } }
 
     /// Cart lines that can still be bought, with quantities capped at current stock.
     /// A seller can lower stock or deactivate a listing after it's in someone's cart.
@@ -175,6 +178,12 @@ final class MarketStore {
 
     func toggleSaved(_ id: UUID) {
         if saved.contains(id) { saved.remove(id) } else { saved.insert(id) }
+    }
+
+    func noteViewed(_ id: UUID) {
+        recentlyViewed.removeAll { $0 == id }
+        recentlyViewed.insert(id, at: 0)
+        if recentlyViewed.count > 8 { recentlyViewed.removeLast(recentlyViewed.count - 8) }
     }
 
     /// Splits the unified checkout into one order per seller and decrements inventory.
@@ -270,6 +279,19 @@ final class MarketStore {
         let gross = 1_056.0 + live.reduce(0) { $0 + $1.subtotal }
         let payout = 98.40 + live.filter { $0.status == .delivered }.reduce(0) { $0 + $1.payout }
         return (gross, 22 + live.count, payout)
+    }
+
+    /// Subtotal of this seller's orders per week for the last four weeks, oldest first.
+    /// The newest bucket is the week containing today; a week with no orders is a zero bar.
+    func weeklySales(today: Date = Date()) -> [ChartPoint] {
+        let calendar = Calendar.current
+        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return [] }
+        return (0..<4).reversed().compactMap { weeksBack -> ChartPoint? in
+            guard let start = calendar.date(byAdding: .weekOfYear, value: -weeksBack, to: thisWeek),
+                  let end = calendar.date(byAdding: .weekOfYear, value: 1, to: start) else { return nil }
+            let total = mySales.filter { $0.placedAt >= start && $0.placedAt < end }.reduce(0) { $0 + $1.subtotal }
+            return ChartPoint(start.formatted(.dateTime.month(.abbreviated).day()), total)
+        }
     }
 
     func submit(_ draft: ListingDraft) -> SubmissionResult {

@@ -151,8 +151,10 @@ struct CreateListingView: View {
                                         .font(.title3)
                                         .symbolRenderingMode(.palette)
                                         .foregroundStyle(.white, .black.opacity(0.5))
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Circle())
                                 }
-                                .padding(6)
+                                .padding(-5)
                                 .accessibilityLabel("Remove photo")
                             }
                             .transition(.scale.combined(with: .opacity))
@@ -202,6 +204,7 @@ struct CreateListingView: View {
             VStack(alignment: .leading, spacing: 6) {
                 label("Product title", required: true, issue: .title)
                 TextField("e.g. Canvas daypack", text: $draft.title)
+                    .accessibilityLabel("Product title")
                     .focused($focus, equals: .title)
                     .submitLabel(.next)
                     .onSubmit { focus = .description }
@@ -266,17 +269,24 @@ struct CreateListingView: View {
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color.purple.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Suggested price").font(.caption).foregroundStyle(.secondary)
-                                Text("\(suggestion.low.usdWhole) – \(suggestion.high.usdWhole)")
-                                    .font(.title3.weight(.bold))
+                        if let low = suggestion.low, let high = suggestion.high {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Suggested price").font(.caption).foregroundStyle(.secondary)
+                                    Text("\(low.usdWhole) – \(high.usdWhole)")
+                                        .font(.title3.weight(.bold))
+                                }
+                                Spacer()
+                                Text("Based on \(suggestion.comparableCount) similar items\n\(suggestion.source)")
+                                    .font(.caption)
+                                    .multilineTextAlignment(.trailing)
+                                    .foregroundStyle(.secondary)
                             }
-                            Spacer()
-                            Text("Based on \(suggestion.comparableCount) similar items\n\(suggestion.source)")
-                                .font(.caption)
-                                .multilineTextAlignment(.trailing)
+                        } else {
+                            Text("No similar items yet, so set your own price")
+                                .font(.subheadline)
                                 .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         HStack(spacing: 8) {
                             Button("Accept") { apply(suggestion, edit: false) }
@@ -334,6 +344,7 @@ struct CreateListingView: View {
                 }
             }
             TextField("Material, size, wear, what's included…", text: $draft.details, axis: .vertical)
+                .accessibilityLabel("Description")
                 .lineLimit(4...8)
                 .focused($focus, equals: .description)
                 .fieldStyle(error: attemptedSubmit && issues.contains(.description))
@@ -347,6 +358,7 @@ struct CreateListingView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     label("Price (USD)", required: true, issue: .price)
                     TextField("$0.00", text: $priceText)
+                        .accessibilityLabel("Price (USD)")
                         .keyboardType(.decimalPad)
                         .focused($focus, equals: .price)
                         .fieldStyle(error: attemptedSubmit && issues.contains(.price))
@@ -358,6 +370,7 @@ struct CreateListingView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         label("Stock", required: false)
                         TextField("1", value: $draft.stock, format: .number)
+                            .accessibilityLabel("Stock")
                             .keyboardType(.numberPad)
                             .focused($focus, equals: .stock)
                             .fieldStyle(error: false)
@@ -369,6 +382,7 @@ struct CreateListingView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     label("SKU (optional)", required: false)
                     TextField("NLG-DP-SND", text: $draft.sku)
+                        .accessibilityLabel("SKU (optional)")
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
                         .focused($focus, equals: .sku)
@@ -399,11 +413,11 @@ struct CreateListingView: View {
     private var desktopCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Prefer uploading on desktop?", systemImage: "desktopcomputer").font(.subheadline.weight(.semibold))
-            Text("Set up your catalog from a laptop with a CSV import, then manage stock from your phone.")
+            Text("Desktop CSV import is planned for a later release. For now, create listings here on your phone.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            Button("Email me a desktop upload link") {
-                store.showToast("Link sent to hello@northline.example", symbol: "envelope.fill")
+            Button("Check desktop upload status") {
+                store.showToast("Desktop upload isn't in this demo", symbol: "info.circle.fill")
             }
             .font(.footnote.weight(.semibold))
         }
@@ -487,9 +501,10 @@ struct CreateListingView: View {
     private func apply(_ s: ListingSuggestion, edit: Bool) {
         draft.details = s.description
         draft.aiAssisted = true
-        if draft.price == nil {
-            draft.price = s.midpoint
-            priceText = String(format: "%.2f", s.midpoint)
+        // Without comparables there is no midpoint, so the price field stays empty for the seller.
+        if draft.price == nil, let mid = s.midpoint {
+            draft.price = mid
+            priceText = String(format: "%.2f", mid)
         }
         suggestion = nil
         suggestionDismissed = true

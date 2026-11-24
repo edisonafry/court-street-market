@@ -5,11 +5,24 @@ struct AccountView: View {
     @Environment(MarketStore.self) private var store
     @AppStorage("appearance") private var appearance: Appearance = .system
     @State private var logoItem: PhotosPickerItem?
+    @Namespace private var zoom
 
     var body: some View {
         @Bindable var store = store
         NavigationStack {
             List {
+                Section {
+                    NavigationLink {
+                        SavedItemsView()
+                    } label: {
+                        LabeledContent {
+                            Text("\(store.savedListings.count)")
+                        } label: {
+                            Label("Saved items", systemImage: "heart")
+                        }
+                    }
+                }
+
                 Section {
                     HStack(spacing: 14) {
                         profileImage
@@ -99,6 +112,7 @@ struct AccountView: View {
                 }
             }
             .navigationTitle("Account")
+            .marketDestinations(zoom)
             .onChange(of: logoItem) { _, item in
                 guard let item else { return }
                 Task {

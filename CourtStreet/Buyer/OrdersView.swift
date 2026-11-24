@@ -56,7 +56,14 @@ struct OrderRow: View {
                     Spacer()
                     StatusPill(text: order.status.shortTitle, color: order.status.color)
                 }
-                Text(order.lines.first?.title ?? "").font(.subheadline).lineLimit(1)
+                HStack(spacing: 0) {
+                    Text(order.lines.first?.title ?? "").lineLimit(1)
+                    if order.lines.count > 1 {
+                        // The suffix keeps its width so long titles truncate before "+ N more".
+                        Text(" + \(order.lines.count - 1) more").lineLimit(1).layoutPriority(1)
+                    }
+                }
+                .font(.subheadline)
                 HStack {
                     Text("\(subtitle) · \(order.placedAt.shortDate)")
                     Spacer()
@@ -197,15 +204,26 @@ struct OrderDetailView: View {
     }
 
     private func starRow(value: Int, interactive: Bool) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: interactive ? 0 : 8) {
             ForEach(1...5, id: \.self) { i in
-                Image(systemName: i <= value ? "star.fill" : "star")
+                let star = Image(systemName: i <= value ? "star.fill" : "star")
                     .font(.title2)
                     .foregroundStyle(.orange)
                     .symbolEffect(.bounce, value: value == i)
-                    .onTapGesture { if interactive { stars = i } }
+                if interactive {
+                    // 44 x 44 pt tap target per star; VoiceOver reads the chosen star as selected.
+                    Button { stars = i } label: {
+                        star
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("\(i) star\(i == 1 ? "" : "s")")
-                    .accessibilityAddTraits(interactive ? .isButton : [])
+                    .accessibilityAddTraits(i == value ? .isSelected : [])
+                } else {
+                    star
+                        .accessibilityLabel("\(i) star\(i == 1 ? "" : "s")")
+                }
             }
         }
         .sensoryFeedback(.selection, trigger: stars)

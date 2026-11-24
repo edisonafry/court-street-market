@@ -473,6 +473,11 @@ struct AdminAccountsView: View {
                     }
                 }
             }
+            .overlay {
+                if results.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                }
+            }
             .searchable(text: $query, prompt: "Search name or email")
             .navigationTitle("Accounts")
             .confirmationDialog(

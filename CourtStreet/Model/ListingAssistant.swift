@@ -5,12 +5,16 @@ import FoundationModels
 
 struct ListingSuggestion: Equatable {
     var description: String
-    var low: Double
-    var high: Double
+    /// Nil when there are no comparable listings, so the UI asks the seller to set their own price.
+    var low: Double?
+    var high: Double?
     var comparableCount: Int
     var source: String
 
-    var midpoint: Double { ((low + high) / 2).rounded() }
+    var midpoint: Double? {
+        guard let low, let high else { return nil }
+        return ((low + high) / 2).rounded()
+    }
 }
 
 /// V1 listing assistance: a description draft plus a price range from comparable listings.
@@ -45,7 +49,8 @@ enum ListingAssistant {
     }
 
     static func suggest(title: String, category: Category, condition: Condition, comparables: [Listing]) async -> ListingSuggestion {
-        let (low, high, count) = priceRange(category: category, condition: condition, comparables: comparables)
+        let range = priceRange(category: category, condition: condition, comparables: comparables)
+        let low = range?.0, high = range?.1, count = range?.2 ?? 0
 
         // Cap the wait so a slow model never stalls a live demo; the template is the fallback.
         let started = Date()
@@ -65,9 +70,10 @@ enum ListingAssistant {
         )
     }
 
-    static func priceRange(category: Category, condition: Condition, comparables: [Listing]) -> (Double, Double, Int) {
+    /// Returns nil when there are no comparable listings; no fallback range is invented.
+    static func priceRange(category: Category, condition: Condition, comparables: [Listing]) -> (Double, Double, Int)? {
         let prices = comparables.filter { $0.category == category }.map(\.price).sorted()
-        guard !prices.isEmpty else { return (15, 30, 0) }
+        guard !prices.isEmpty else { return nil }
         let median = prices[prices.count / 2] * condition.priceFactor
         let low = max(1, (median * 0.85).rounded())
         let high = max(low + 2, (median * 1.15).rounded())

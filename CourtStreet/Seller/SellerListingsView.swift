@@ -141,7 +141,10 @@ private struct SellerListingCard: View {
                     }
                     Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
                 } label: {
-                    Image(systemName: "ellipsis.circle").font(.title3)
+                    Image(systemName: "ellipsis.circle")
+                        .font(.title3)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("More actions for \(listing.title)")
             }
@@ -324,6 +327,10 @@ struct SellerOrderDetailView: View {
                     .font(.body.monospaced())
             }
 
+            if method == .label {
+                labelPreview(order, carrier: carrier)
+            }
+
             Button {
                 store.ship(order.id, carrier: carrier,
                            trackingNumber: method == .own ? tracking.trimmingCharacters(in: .whitespaces) : nil,
@@ -337,5 +344,40 @@ struct SellerOrderDetailView: View {
             .disabled(method == .own && tracking.trimmingCharacters(in: .whitespaces).count < 8)
         }
         .card()
+    }
+
+    /// Display-only mock of a shipping label. Nothing is printed from here.
+    private func labelPreview(_ order: Order, carrier: Carrier) -> some View {
+        let seller = store.seller(order.sellerID)
+        return VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Ship from").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                if let seller {
+                    Text(seller.name)
+                    Text("\(seller.location) \(seller.zip)")
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Ship to").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                Text(order.buyerName)
+                Text(order.address.replacingOccurrences(of: "\n", with: ", "))
+            }
+            Divider()
+            HStack {
+                Text(carrier.rawValue).font(.body.weight(.bold))
+                Spacer()
+                if let pounds = order.billablePounds {
+                    Text("\(pounds) lb")
+                }
+            }
+        }
+        .font(.footnote.monospaced())
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [5, 3]))
+                .foregroundStyle(.secondary)
+        )
     }
 }

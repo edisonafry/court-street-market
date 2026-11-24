@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SearchView: View {
     @Environment(MarketStore.self) private var store
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Namespace private var zoom
     @FocusState private var focused: Bool
 
@@ -88,8 +89,14 @@ struct SearchView: View {
                         }
                         .padding(.top, 30)
                     } else {
-                        LazyVStack(spacing: 12) {
-                            ForEach(results) { ListingRow(listing: $0) }
+                        if sizeClass == .regular {
+                            LazyVGrid(columns: Layout.listingColumns, spacing: 18) {
+                                ForEach(results) { ListingCard(listing: $0) }
+                            }
+                        } else {
+                            LazyVStack(spacing: 12) {
+                                ForEach(results) { ListingRow(listing: $0) }
+                            }
                         }
                     }
                 }

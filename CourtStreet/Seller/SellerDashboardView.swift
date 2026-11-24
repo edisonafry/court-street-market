@@ -23,13 +23,10 @@ struct SellerDashboardView: View {
     @Environment(MarketStore.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
 
-    private let weekly = [
-        ChartPoint("Oct 27", 214), ChartPoint("Nov 3", 338), ChartPoint("Nov 10", 291), ChartPoint("Nov 17", 405),
-    ]
-
     var body: some View {
         let seller = store.currentSeller
         let month = store.sellerMonth
+        let weekly = store.weeklySales()
         NavigationStack {
             ReadableScroll(maxWidth: Layout.wide) {
                 VStack(alignment: .leading, spacing: 20) {
