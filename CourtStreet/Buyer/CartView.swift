@@ -225,6 +225,15 @@ struct CheckoutView: View {
                 SummaryCard(subtotal: store.cartSubtotal, shipping: store.cartShipping,
                             tax: store.cartTax, taxState: store.shippingAddress.state)
 
+                Label {
+                    Text("Purchase protection: full refund if your order doesn't arrive or isn't as described.")
+                } icon: {
+                    Image(systemName: "shield.fill").foregroundStyle(Color.brand)
+                }
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .card()
+
                 Text("Sales tax is collected by the marketplace and sent to your state; it isn't a marketplace fee. Shipping is the carrier's rate for each seller's package, based on weight and distance.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
