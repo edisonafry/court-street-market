@@ -164,11 +164,11 @@ struct ProductDetailView: View {
         }
     }
 
-    // Up to six other active listings in the same category.
+    // Up to six other in-stock listings in the same category.
     @ViewBuilder
     private func moreLikeThis(_ listing: Listing) -> some View {
         let similar = Array(store.activeListings
-            .filter { $0.category == listing.category && $0.id != listing.id }
+            .filter { $0.category == listing.category && $0.id != listing.id && $0.isPurchasable }
             .prefix(6))
         if !similar.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
