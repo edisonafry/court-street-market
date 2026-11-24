@@ -194,7 +194,7 @@ final class MarketStore {
             let lines = items.map {
                 OrderLine(listingID: $0.listing.id, title: $0.listing.title, price: $0.listing.price,
                           quantity: $0.line.quantity, symbol: $0.listing.symbol,
-                          category: $0.listing.category, photo: $0.listing.photo)
+                          category: $0.listing.category, photo: $0.listing.photos.first)
             }
             var order = Order(
                 id: UUID(), number: "CS-\(nextOrderNumber)", buyerName: buyerName, sellerID: shipment.seller.id,
@@ -342,7 +342,7 @@ final class MarketStore {
             stock: currentSellerKind == .business ? max(1, draft.stock) : (old?.stock ?? 1),
             sku: draft.sku.isEmpty ? nil : draft.sku,
             symbol: draft.symbol ?? category.symbol,
-            photo: draft.photo, status: status, createdAt: old?.createdAt ?? Date(),
+            photos: draft.photos, status: status, createdAt: old?.createdAt ?? Date(),
             rating: old?.rating ?? 0, reviewCount: old?.reviewCount ?? 0, shipsInDays: old?.shipsInDays ?? 2,
             weightLb: old.map { $0.category == category ? $0.weightLb : category.typicalWeight } ?? category.typicalWeight,
             aiAssisted: draft.aiAssisted
@@ -417,7 +417,7 @@ struct ListingDraft {
     var condition: Condition = .new
     var stock = 1
     var sku = ""
-    var photo: Data?
+    var photos: [ListingPhoto] = []
     var symbol: String?
     var aiAssisted = false
 
@@ -432,7 +432,7 @@ struct ListingDraft {
         condition = listing.condition
         stock = listing.stock
         sku = listing.sku ?? ""
-        photo = listing.photo
+        photos = listing.photos
         symbol = listing.symbol
         aiAssisted = listing.aiAssisted
     }
@@ -459,7 +459,7 @@ enum ListingValidator {
 
     static func issues(for d: ListingDraft) -> [ValidationIssue] {
         var issues: [ValidationIssue] = []
-        if d.photo == nil && d.symbol == nil { issues.append(.photo) }
+        if d.photos.isEmpty && d.symbol == nil { issues.append(.photo) }
         if d.title.trimmingCharacters(in: .whitespaces).isEmpty { issues.append(.title) }
         if d.category == nil { issues.append(.category) }
         if d.details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { issues.append(.description) }

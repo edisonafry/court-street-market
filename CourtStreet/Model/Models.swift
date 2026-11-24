@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum Role: String, CaseIterable, Identifiable {
     case buyer, seller, admin
@@ -220,6 +221,22 @@ enum ListingStatus: Equatable {
     var isRejected: Bool { if case .rejected = self { true } else { false } }
 }
 
+/// A listing photo: a sample photo bundled in Assets.xcassets/ListingPhotos, or one the seller added.
+enum ListingPhoto: Equatable, Hashable {
+    case asset(String)
+    case data(Data)
+
+    var image: UIImage? {
+        switch self {
+        case .asset(let name): UIImage(named: name)
+        case .data(let data): UIImage(data: data)
+        }
+    }
+
+    /// Sellers can add up to this many photos to one listing.
+    static let maxPerListing = 6
+}
+
 struct Listing: Identifiable, Equatable {
     let id: UUID
     var title: String
@@ -231,7 +248,8 @@ struct Listing: Identifiable, Equatable {
     var stock: Int
     var sku: String?
     var symbol: String
-    var photo: Data?
+    /// First photo is the cover. Empty means the listing shows category art.
+    var photos: [ListingPhoto]
     var status: ListingStatus
     var createdAt: Date
     var rating: Double
@@ -388,7 +406,7 @@ struct OrderLine: Identifiable, Equatable {
     var quantity: Int
     var symbol: String
     var category: Category
-    var photo: Data?
+    var photo: ListingPhoto?
 
     var total: Double { price * Double(quantity) }
 }

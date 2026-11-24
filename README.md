@@ -125,7 +125,7 @@ The requirements come from the PA1 memo. The status column shows how the prototy
 
 | Requirement | Status | Where in the app |
 |---|---|---|
-| **Listing creation:** create a listing from your phone by taking or choosing a photo. | Built | Seller → **Sell**: Take photo, Choose from library, or Use demo photo |
+| **Listing creation:** create a listing from your phone by taking or choosing photos. | Built | Seller → **Sell**: add up to 6 photos (Take photo, Choose from library, or Use demo photo); the first is the cover. Buyers swipe or tap through them on the product page. |
 | **Mandatory fields:** block publishing if there's no photo or no description. | Built | Submitting shows exactly what's missing. Title, category, and price are also required. |
 | **Automatic approval:** approve a listing automatically once every mandatory field passes, with no manual review. | Built | Valid listings go live instantly ("Approved automatically. You're live!"). Listings that may break policy go to an admin instead; see [Placeholder values](#placeholder-values). |
 | **AI listing assistance:** suggest a description and a price range from similar items; the seller can accept, edit, or ignore both. | Built | Sell → **Listing assistant**. Accepted text gets an "AI draft" badge, and listings made with it show an "AI" tag. |
@@ -386,6 +386,7 @@ Apps signed with a free account stop opening after 7 days; press ⌘R again to r
 
 - No backend: no real accounts, payments, shipping labels, emails, or notifications
 - No MFA, buyer–seller messaging, or review moderation
+- Sample listing photos are openly licensed images from Openverse (credits in [docs/photo-credits.md](docs/photo-credits.md)); a few sample listings without a good match still show category art
 - Returns and refunds are simulated: no return label is created and no money moves. The return window is counted as 21 days from the order, because orders don't store a delivery date
 - Sign-in checks format only; any valid-looking email and password signs in as the sample buyer
 - Shipping rates and tax are estimates from built-in tables, not live carrier or tax-service quotes; shipping isn't taxed in any state

@@ -9,7 +9,7 @@ struct CreateListingView: View {
 
     @State private var draft = ListingDraft()
     @State private var priceText = ""
-    @State private var photoItem: PhotosPickerItem?
+    @State private var photoItems: [PhotosPickerItem] = []
     @State private var showCamera = false
     @State private var attemptedSubmit = false
     @State private var shake = 0
@@ -96,17 +96,19 @@ struct CreateListingView: View {
             }
             .fullScreenCover(isPresented: $showCamera) {
                 CameraPicker { image in
-                    draft.photo = image.jpegData(compressionQuality: 0.8)
+                    if let data = image.jpegData(compressionQuality: 0.8) { addPhotos([.data(data)]) }
                 }
                 .ignoresSafeArea()
             }
-            .onChange(of: photoItem) { _, item in
-                guard let item else { return }
+            .onChange(of: photoItems) { _, items in
+                guard !items.isEmpty else { return }
                 Task {
-                    if let data = try? await item.loadTransferable(type: Data.self) {
-                        draft.photo = data
-                        draft.symbol = nil
+                    var loaded: [ListingPhoto] = []
+                    for item in items {
+                        if let data = try? await item.loadTransferable(type: Data.self) { loaded.append(.data(data)) }
                     }
+                    addPhotos(loaded)
+                    photoItems = []
                 }
             }
             .onAppear {
@@ -135,17 +137,30 @@ struct CreateListingView: View {
 
     private var photoSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            label("Photos", required: true, issue: .photo)
-            HStack(spacing: 12) {
-                ZStack {
-                    if draft.photo != nil || draft.symbol != nil {
-                        ProductArt(photo: draft.photo, symbol: draft.symbol ?? draft.category?.symbol ?? "photo",
-                                   category: draft.category ?? .home)
+            HStack {
+                label("Photos", required: true, issue: .photo)
+                Spacer()
+                Text("\(draft.photos.count) of \(ListingPhoto.maxPerListing)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(Array(draft.photos.enumerated()), id: \.offset) { index, photo in
+                        ProductArt(photo: photo, symbol: draft.category?.symbol ?? "photo", category: draft.category ?? .home)
+                            .frame(width: 112, height: 112)
+                            .overlay(alignment: .bottomLeading) {
+                                if index == 0 {
+                                    Text("Cover")
+                                        .font(.caption2.weight(.bold))
+                                        .padding(.horizontal, 6).padding(.vertical, 3)
+                                        .background(.ultraThinMaterial, in: Capsule())
+                                        .padding(6)
+                                }
+                            }
                             .overlay(alignment: .topTrailing) {
                                 Button {
-                                    draft.photo = nil
-                                    draft.symbol = nil
-                                    photoItem = nil
+                                    withAnimation(.spring(duration: 0.3)) { _ = draft.photos.remove(at: index) }
                                 } label: {
                                     Image(systemName: "xmark.circle.fill")
                                         .font(.title3)
@@ -154,47 +169,60 @@ struct CreateListingView: View {
                                         .frame(width: 44, height: 44)
                                         .contentShape(Circle())
                                 }
-                                .padding(-5)
-                                .accessibilityLabel("Remove photo")
+                                .padding(-6)
+                                .accessibilityLabel("Remove photo \(index + 1)")
                             }
                             .transition(.scale.combined(with: .opacity))
-                    } else {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
-                            .foregroundStyle(attemptedSubmit && issues.contains(.photo) ? Color.red : Color.secondary.opacity(0.5))
-                            .overlay {
-                                VStack(spacing: 6) {
-                                    Image(systemName: "camera.fill").font(.title2)
-                                    Text("Add a photo").font(.caption.weight(.semibold))
+                    }
+                    if draft.photos.count < ListingPhoto.maxPerListing {
+                        PhotosPicker(selection: $photoItems,
+                                     maxSelectionCount: ListingPhoto.maxPerListing - draft.photos.count,
+                                     matching: .images) {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+                                .foregroundStyle(attemptedSubmit && issues.contains(.photo) ? Color.red : Color.secondary.opacity(0.5))
+                                .overlay {
+                                    VStack(spacing: 6) {
+                                        Image(systemName: draft.photos.isEmpty ? "camera.fill" : "plus").font(.title2)
+                                        Text(draft.photos.isEmpty ? "Add photos" : "Add more").font(.caption.weight(.semibold))
+                                    }
+                                    .foregroundStyle(.secondary)
                                 }
-                                .foregroundStyle(.secondary)
-                            }
+                                .frame(width: 112, height: 112)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(draft.photos.isEmpty ? "Add photos" : "Add more photos")
                     }
                 }
-                .frame(width: 140, height: 140)
-                .animation(.spring(duration: 0.35), value: draft.photo)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        Button { showCamera = true } label: {
-                            Label("Take photo", systemImage: "camera")
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                    PhotosPicker(selection: $photoItem, matching: .images) {
-                        Label("Choose from library", systemImage: "photo.on.rectangle")
+                .padding(.vertical, 6)
+            }
+            HStack(spacing: 8) {
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button { showCamera = true } label: {
+                        Label("Take photo", systemImage: "camera")
                     }
                     .buttonStyle(.bordered)
-                    Button {
-                        useDemoPhoto()
-                    } label: {
-                        Label("Use demo photo", systemImage: "wand.and.stars")
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.footnote.weight(.semibold))
                 }
-                .controlSize(.small)
+                PhotosPicker(selection: $photoItems,
+                             maxSelectionCount: max(1, ListingPhoto.maxPerListing - draft.photos.count),
+                             matching: .images) {
+                    Label("Choose from library", systemImage: "photo.on.rectangle")
+                }
+                .buttonStyle(.bordered)
+                .disabled(draft.photos.count >= ListingPhoto.maxPerListing)
+                Button {
+                    useDemoPhoto()
+                } label: {
+                    Label("Use demo photo", systemImage: "wand.and.stars")
+                }
+                .buttonStyle(.borderless)
+                .font(.footnote.weight(.semibold))
+                .disabled(draft.photos.count >= ListingPhoto.maxPerListing)
             }
+            .controlSize(.small)
+            Text("Add up to \(ListingPhoto.maxPerListing) photos. The first one is the cover buyers see first.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .card()
     }
@@ -521,16 +549,37 @@ struct CreateListingView: View {
         store.showToast(edit ? "Suggestion added. Edit it below" : "Suggestion applied", symbol: "sparkles")
     }
 
+    /// Real sample photos for "Use demo photo", so a demo listing looks like a phone photo.
+    private static let demoPhotos: [Category: [String]] = [
+        .apparel: ["listing-denim"], .books: ["listing-poetry"], .electronics: ["listing-headphones", "listing-headphones-2"],
+        .home: ["listing-lamp"], .bags: ["listing-tote", "listing-tote-2"], .outdoor: ["listing-hammock", "listing-hammock-2"],
+        .art: ["listing-planter", "listing-planter-2"], .furniture: ["listing-armchair", "listing-armchair-2"],
+    ]
+
     @MainActor
     private func useDemoPhoto() {
+        // Each tap adds the next sample photo for the category; category art once those run out.
+        let names = Self.demoPhotos[draft.category ?? .bags] ?? []
+        if let next = names.map(ListingPhoto.asset).first(where: { !draft.photos.contains($0) }) {
+            addPhotos([next])
+            return
+        }
         let category = draft.category ?? .bags
         let renderer = ImageRenderer(content:
             ProductArt(photo: nil, symbol: category.symbol, category: category, cornerRadius: 0)
                 .frame(width: 600, height: 600)
         )
         renderer.scale = 1
-        draft.photo = renderer.uiImage?.jpegData(compressionQuality: 0.85)
+        if let data = renderer.uiImage?.jpegData(compressionQuality: 0.85) { addPhotos([.data(data)]) }
+    }
+
+    /// Appends photos up to the per-listing limit. The first photo is the cover.
+    private func addPhotos(_ new: [ListingPhoto]) {
+        let room = ListingPhoto.maxPerListing - draft.photos.count
+        guard room > 0, !new.isEmpty else { return }
+        withAnimation(.spring(duration: 0.35)) { draft.photos.append(contentsOf: new.prefix(room)) }
         draft.symbol = nil
+        if new.count > room { store.showToast("Up to \(ListingPhoto.maxPerListing) photos per listing", symbol: "photo.stack") }
     }
 
     private func submit() {
@@ -553,7 +602,7 @@ struct CreateListingView: View {
     private func reset() {
         draft = ListingDraft()
         priceText = ""
-        photoItem = nil
+        photoItems = []
         attemptedSubmit = false
         suggestion = nil
         suggestionDismissed = false
