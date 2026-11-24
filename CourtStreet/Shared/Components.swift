@@ -171,11 +171,11 @@ struct QuantityStepper: View {
             button("minus", label: "Decrease quantity", enabled: value > range.lowerBound) { value -= 1 }
             Text("\(value)")
                 .font(.headline.monospacedDigit())
-                .frame(minWidth: 34)
+                .frame(minWidth: 26)
                 .contentTransition(.numericText())
             button("plus", label: "Increase quantity", enabled: value < range.upperBound) { value += 1 }
         }
-        .padding(4)
+        .padding(.horizontal, 2)
         .background(Color.primary.opacity(0.06), in: Capsule())
         .animation(.snappy, value: value)
         .accessibilityElement(children: .ignore)
@@ -194,8 +194,8 @@ struct QuantityStepper: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.bold))
-                .frame(width: 34, height: 34)
-                .contentShape(Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
