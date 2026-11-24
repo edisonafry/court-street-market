@@ -371,6 +371,12 @@ struct ListingCard: View {
                     Text(listing.price.usd)
                         .font(.subheadline.weight(.bold))
                         .padding(.top, 2)
+                    if let quote = store.shippingQuote(for: listing) {
+                        Text("+\(quote.cost.usd) shipping")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
             }
             .frame(width: width)
