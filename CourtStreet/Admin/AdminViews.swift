@@ -412,8 +412,8 @@ struct RejectReasonSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Reject") { onReject(reason) }
-                        .disabled(reason.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("Reject") { onReject(reason.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                        .disabled(reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .tint(.red)
                 }
             }
