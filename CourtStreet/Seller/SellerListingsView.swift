@@ -141,7 +141,10 @@ private struct SellerListingCard: View {
                     }
                     Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
                 } label: {
-                    Image(systemName: "ellipsis.circle").font(.title3)
+                    Image(systemName: "ellipsis.circle")
+                        .font(.title3)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("More actions for \(listing.title)")
             }
