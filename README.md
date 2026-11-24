@@ -144,7 +144,7 @@ The requirements come from the PA1 memo. The status column shows how the prototy
 | Requirement | Status | Where in the app |
 |---|---|---|
 | **Search and browse:** search items from any vendor and get results quickly. | Built | Home and **Search**, with filters for category, price, condition, and stock, plus sorting |
-| **Checkout:** one checkout with credit card, Apple Pay, or PayPal, and no buyer fee. | Simulated | Cart → **Checkout**. Orders split per seller automatically. Shipping is quoted for each seller's package (weight, distance zone, carrier, delivery dates; Standard or Express) and sales tax is estimated for the ship-to state. Both update live when the address changes. Marketplace fees stay $0.00. No real payment is taken. |
+| **Checkout:** one checkout with credit card, Apple Pay, or PayPal, and no buyer fee. | Simulated | Cart → **Checkout**. Orders split per seller automatically. Shipping is quoted for each seller's package (weight, distance zone, carrier, delivery dates; Standard or Express) and sales tax is estimated for the ship-to state. Both update live when the address changes. Buyer fees stay $0.00. Listing cards also show the estimated shipping to the buyer's ZIP. No real payment is taken. |
 | **Order history:** view past orders. | Built | Buyer → **Orders** |
 | **Shipping tracking:** see each order's shipping progress, with a link to the carrier's site. | Built | Orders → an order. Links open the real USPS, UPS, or FedEx tracking page (sample tracking numbers won't match a real package). |
 | **Ratings and feedback:** leave a star rating and comment for a seller after a purchase. | Built | Appears on delivered orders |
@@ -318,7 +318,7 @@ How the prototype maps it:
 A suggested 12–15 minute path through the app, following the course's guidance to tie screens to requirements:
 
 1. **Welcome (≈1 min):** show registration errors, then continue as **Buyer**.
-2. **Buyer flow (≈4 min):** Home → a featured collection → product (Shipping tab shows the estimate to your ZIP) → Add to cart → Checkout. In checkout, switch **Standard → Express** and edit the address (for example, change the state to Oregon) to show shipping and tax recalculating live. Pay with Apple Pay → confirmation → Track order → rate a delivered order. Point out the $0.00 marketplace fee and the carrier link.
+2. **Buyer flow (≈4 min):** Home → a featured collection → product (Shipping tab shows the estimate to your ZIP) → Add to cart → Checkout. In checkout, switch **Standard → Express** and edit the address (for example, change the state to Oregon) to show shipping and tax recalculating live. Pay with Apple Pay → confirmation → Track order → rate a delivered order. Point out "Buyer fees $0.00" and the carrier link.
 3. **Seller flow (≈4 min):** switch to **Seller** in Account. Overview → Sell. Submit an empty form to show blocking. Add a photo, title, and category, then use the **Listing assistant** and accept it. Submit to show automatic approval. Then list something that trips the policy check (for example, "Vintage beer sign") to show it going to admin review. Point out the fee and "You earn" box.
 4. **Admin flow (≈3 min):** switch to **Admin**. Overview: actual results versus the *Deferred · V2* AI card. Approvals: reject the flagged listing with a reason, then approve a seller application. Accounts: suspend an account.
 5. **Wrap-up (≈1 min):** Account → **Version 1 scope** screen, and changes made from feedback.
