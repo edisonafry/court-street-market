@@ -266,17 +266,24 @@ struct CreateListingView: View {
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color.purple.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Suggested price").font(.caption).foregroundStyle(.secondary)
-                                Text("\(suggestion.low.usdWhole) – \(suggestion.high.usdWhole)")
-                                    .font(.title3.weight(.bold))
+                        if let low = suggestion.low, let high = suggestion.high {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Suggested price").font(.caption).foregroundStyle(.secondary)
+                                    Text("\(low.usdWhole) – \(high.usdWhole)")
+                                        .font(.title3.weight(.bold))
+                                }
+                                Spacer()
+                                Text("Based on \(suggestion.comparableCount) similar items\n\(suggestion.source)")
+                                    .font(.caption)
+                                    .multilineTextAlignment(.trailing)
+                                    .foregroundStyle(.secondary)
                             }
-                            Spacer()
-                            Text("Based on \(suggestion.comparableCount) similar items\n\(suggestion.source)")
-                                .font(.caption)
-                                .multilineTextAlignment(.trailing)
+                        } else {
+                            Text("No similar items yet, so set your own price")
+                                .font(.subheadline)
                                 .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         HStack(spacing: 8) {
                             Button("Accept") { apply(suggestion, edit: false) }
@@ -487,9 +494,10 @@ struct CreateListingView: View {
     private func apply(_ s: ListingSuggestion, edit: Bool) {
         draft.details = s.description
         draft.aiAssisted = true
-        if draft.price == nil {
-            draft.price = s.midpoint
-            priceText = String(format: "%.2f", s.midpoint)
+        // Without comparables there is no midpoint, so the price field stays empty for the seller.
+        if draft.price == nil, let mid = s.midpoint {
+            draft.price = mid
+            priceText = String(format: "%.2f", mid)
         }
         suggestion = nil
         suggestionDismissed = true
