@@ -281,6 +281,19 @@ final class MarketStore {
         return (gross, 22 + live.count, payout)
     }
 
+    /// Subtotal of this seller's orders per week for the last four weeks, oldest first.
+    /// The newest bucket is the week containing today; a week with no orders is a zero bar.
+    func weeklySales(today: Date = Date()) -> [ChartPoint] {
+        let calendar = Calendar.current
+        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return [] }
+        return (0..<4).reversed().compactMap { weeksBack -> ChartPoint? in
+            guard let start = calendar.date(byAdding: .weekOfYear, value: -weeksBack, to: thisWeek),
+                  let end = calendar.date(byAdding: .weekOfYear, value: 1, to: start) else { return nil }
+            let total = mySales.filter { $0.placedAt >= start && $0.placedAt < end }.reduce(0) { $0 + $1.subtotal }
+            return ChartPoint(start.formatted(.dateTime.month(.abbreviated).day()), total)
+        }
+    }
+
     func submit(_ draft: ListingDraft) -> SubmissionResult {
         let issues = ListingValidator.issues(for: draft)
         guard issues.isEmpty, let price = draft.price, let category = draft.category else { return .blocked(issues) }
