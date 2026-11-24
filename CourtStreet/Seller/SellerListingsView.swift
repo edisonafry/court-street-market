@@ -124,12 +124,14 @@ private struct SellerListingCard: View {
                 Button(listing.status.isRejected ? "Fix & resubmit" : "Edit", action: onEdit)
                     .buttonStyle(.bordered)
                     .tint(listing.status.isRejected ? .red : .brand)
+                    .frame(minHeight: 44)
                 if store.currentSellerKind == .business && listing.status == .active {
                     Stepper("Stock", value: Binding(
                         get: { listing.stock },
                         set: { var l = listing; l.stock = max(0, $0); store.updateListing(l) }
                     ), in: 0...999)
                     .labelsHidden()
+                    .frame(minHeight: 44)
                     .accessibilityLabel("Stock for \(listing.title)")
                 }
                 Spacer()
@@ -148,7 +150,6 @@ private struct SellerListingCard: View {
                 }
                 .accessibilityLabel("More actions for \(listing.title)")
             }
-            .controlSize(.small)
         }
         .card(padding: 12)
     }

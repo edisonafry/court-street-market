@@ -289,19 +289,28 @@ struct CreateListingView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         HStack(spacing: 8) {
-                            Button("Accept") { apply(suggestion, edit: false) }
-                                .buttonStyle(.borderedProminent)
-                                .tint(.purple)
-                            Button("Edit") { apply(suggestion, edit: true) }
-                                .buttonStyle(.bordered)
-                            Button("Ignore") {
+                            Button {
+                                apply(suggestion, edit: false)
+                            } label: {
+                                Text("Accept").frame(minHeight: 44)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.purple)
+                            Button {
+                                apply(suggestion, edit: true)
+                            } label: {
+                                Text("Edit").frame(minHeight: 44)
+                            }
+                            .buttonStyle(.bordered)
+                            Button {
                                 self.suggestion = nil
                                 suggestionDismissed = true
+                            } label: {
+                                Text("Ignore").frame(minHeight: 44)
                             }
                             .buttonStyle(.bordered)
                             .tint(.secondary)
                         }
-                        .controlSize(.small)
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 } else {

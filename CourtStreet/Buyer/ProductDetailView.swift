@@ -105,6 +105,7 @@ struct ProductDetailView: View {
                                 Text("Sold by \(seller.name)").font(.subheadline.weight(.semibold))
                                 if seller.verified {
                                     Image(systemName: "checkmark.seal.fill").font(.caption).foregroundStyle(Color.brand)
+                                        .accessibilityLabel("Verified seller")
                                 }
                             }
                             Text("\(seller.location) · View shop →").font(.caption).foregroundStyle(.secondary)
@@ -256,7 +257,10 @@ struct ProductDetailView: View {
                     added += 1
                     store.showToast("Added to cart", symbol: "cart.fill.badge.plus")
                 } else {
-                    store.showToast("Only \(listing.stock) available", symbol: "exclamationmark.circle.fill")
+                    let message = inCart > 0
+                        ? "Only \(max(0, listing.stock - inCart)) more available"
+                        : "Only \(listing.stock) available"
+                    store.showToast(message, symbol: "exclamationmark.circle.fill")
                 }
             } label: {
                 Text(listing.isPurchasable ? "Add to cart · \((listing.price * Double(quantity)).usd)" : "Sold out")
