@@ -413,11 +413,11 @@ struct CreateListingView: View {
     private var desktopCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Prefer uploading on desktop?", systemImage: "desktopcomputer").font(.subheadline.weight(.semibold))
-            Text("Set up your catalog from a laptop with a CSV import, then manage stock from your phone.")
+            Text("Desktop CSV import is planned for a later release. For now, create listings here on your phone.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            Button("Email me a desktop upload link") {
-                store.showToast("Link sent to hello@northline.example", symbol: "envelope.fill")
+            Button("Check desktop upload status") {
+                store.showToast("Desktop upload isn't in this demo", symbol: "info.circle.fill")
             }
             .font(.footnote.weight(.semibold))
         }
