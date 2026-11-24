@@ -329,8 +329,11 @@ struct CheckoutView: View {
         processing = true
         Task {
             try? await Task.sleep(for: .seconds(1.3))
-            placedOrders = store.placeOrder(payment: payment)
+            let placed = store.placeOrder(payment: payment)
             processing = false
+            // Nothing to confirm if the cart emptied while payment was processing.
+            guard !placed.isEmpty else { return }
+            placedOrders = placed
             showConfirmation = true
         }
     }

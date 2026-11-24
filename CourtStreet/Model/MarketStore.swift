@@ -113,8 +113,13 @@ final class MarketStore {
 
     var cartCount: Int { cart.reduce(0) { $0 + $1.quantity } }
 
+    /// Cart lines that can still be bought, with quantities capped at current stock.
+    /// A seller can lower stock or deactivate a listing after it's in someone's cart.
     var cartItems: [(line: CartLine, listing: Listing)] {
-        cart.compactMap { line in listing(line.listingID).map { (line, $0) } }
+        cart.compactMap { line in
+            guard let l = listing(line.listingID), l.isPurchasable else { return nil }
+            return (CartLine(listingID: line.listingID, quantity: min(line.quantity, l.stock)), l)
+        }
     }
 
     var cartSubtotal: Double { cartItems.reduce(0) { $0 + $1.listing.price * Double($1.line.quantity) } }
@@ -156,7 +161,7 @@ final class MarketStore {
 
     func setQuantity(_ quantity: Int, for listingID: UUID) {
         guard let i = cart.firstIndex(where: { $0.listingID == listingID }) else { return }
-        if quantity <= 0 { cart.remove(at: i) } else { cart[i].quantity = quantity }
+        if quantity <= 0 { cart.remove(at: i) } else { cart[i].quantity = min(quantity, listing(listingID)?.stock ?? quantity) }
     }
 
     func removeFromCart(_ listingID: UUID) {
@@ -200,8 +205,10 @@ final class MarketStore {
         return placed
     }
 
+    /// The sample order history belongs to the demo buyer even if a new buyer account is registered mid-demo.
     var buyerOrders: [Order] {
-        orders.filter { $0.buyerName == buyerName }.sorted { $0.placedAt > $1.placedAt }
+        orders.filter { $0.buyerName == buyerName || $0.buyerName == SampleData.buyerAddress.name }
+            .sorted { $0.placedAt > $1.placedAt }
     }
 
     func advance(_ orderID: UUID) {
@@ -266,17 +273,20 @@ final class MarketStore {
 
         let flagged = ListingValidator.flaggedTerm(in: draft)
         let status: ListingStatus = flagged.map { .pendingReview(reason: "Possible prohibited item: “\($0)”") } ?? .active
+        // Editing keeps the listing's history (ratings, age, stock, weight) instead of resetting it.
+        let old = draft.editingID.flatMap { id in listings.first { $0.id == id } }
         let listing = Listing(
             id: draft.editingID ?? UUID(),
             title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
             price: price, category: category, condition: draft.condition,
             details: draft.details.trimmingCharacters(in: .whitespacesAndNewlines),
             sellerID: currentSellerID,
-            stock: currentSellerKind == .business ? max(1, draft.stock) : 1,
+            stock: currentSellerKind == .business ? max(1, draft.stock) : (old?.stock ?? 1),
             sku: draft.sku.isEmpty ? nil : draft.sku,
             symbol: draft.symbol ?? category.symbol,
-            photo: draft.photo, status: status, createdAt: Date(),
-            rating: 0, reviewCount: 0, shipsInDays: 2, weightLb: category.typicalWeight,
+            photo: draft.photo, status: status, createdAt: old?.createdAt ?? Date(),
+            rating: old?.rating ?? 0, reviewCount: old?.reviewCount ?? 0, shipsInDays: old?.shipsInDays ?? 2,
+            weightLb: old.map { $0.category == category ? $0.weightLb : category.typicalWeight } ?? category.typicalWeight,
             aiAssisted: draft.aiAssisted
         )
         if let i = listings.firstIndex(where: { $0.id == listing.id }) {

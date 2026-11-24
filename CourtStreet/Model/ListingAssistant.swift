@@ -20,12 +20,23 @@ enum ListingAssistant {
         You write short, honest listing descriptions for an online marketplace of independent sellers. \
         Two sentences, under 45 words. No emojis, no prices, no invented brand names or measurements.
         """
+    /// Prewarmed session, set on the main actor and taken by the model call off it, so access is locked.
     private static var warmSession: Any?
+    private static let warmLock = NSLock()
+
+    private static func takeWarmSession() -> Any? {
+        warmLock.lock(); defer { warmLock.unlock() }
+        let s = warmSession
+        warmSession = nil
+        return s
+    }
 
     /// Loads the on-device model ahead of time so the first suggestion is fast.
     static func prewarm() {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *), warmSession == nil, case .available = SystemLanguageModel.default.availability {
+        if #available(iOS 26.0, *), case .available = SystemLanguageModel.default.availability {
+            warmLock.lock(); defer { warmLock.unlock() }
+            guard warmSession == nil else { return }
             let session = LanguageModelSession(instructions: instructions)
             session.prewarm()
             warmSession = session
@@ -37,6 +48,7 @@ enum ListingAssistant {
         let (low, high, count) = priceRange(category: category, condition: condition, comparables: comparables)
 
         // Cap the wait so a slow model never stalls a live demo; the template is the fallback.
+        let started = Date()
         let aiText = await firstResult(within: 7) {
             await onDeviceDescription(title: title, category: category, condition: condition)
         }
@@ -44,7 +56,9 @@ enum ListingAssistant {
             return ListingSuggestion(description: text, low: low, high: high, comparableCount: count, source: "On-device AI")
         }
 
-        try? await Task.sleep(for: .milliseconds(900))
+        // A brief pause so an instant template still reads as "thinking", but never after a timeout.
+        let waited = Date().timeIntervalSince(started)
+        if waited < 0.9 { try? await Task.sleep(for: .seconds(0.9 - waited)) }
         return ListingSuggestion(
             description: templateDescription(title: title, category: category, condition: condition),
             low: low, high: high, comparableCount: count, source: "Market trends"
@@ -65,8 +79,7 @@ enum ListingAssistant {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             guard case .available = SystemLanguageModel.default.availability else { return nil }
-            let session = (warmSession as? LanguageModelSession) ?? LanguageModelSession(instructions: instructions)
-            warmSession = nil
+            let session = (takeWarmSession() as? LanguageModelSession) ?? LanguageModelSession(instructions: instructions)
             let prompt = "Item: \(title). Category: \(category.title). Condition: \(condition.rawValue)."
             if let response = try? await session.respond(to: prompt) {
                 let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)

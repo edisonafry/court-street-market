@@ -473,11 +473,14 @@ struct CreateListingView: View {
         guard let category = draft.category else { return }
         focus = nil
         suggesting = true
+        // If the form is reset or the title changes while the model is thinking, drop the stale result.
+        let form = resetCount, title = draft.title
         Task {
-            let s = await ListingAssistant.suggest(title: draft.title, category: category,
+            let s = await ListingAssistant.suggest(title: title, category: category,
                                                    condition: draft.condition, comparables: store.activeListings)
-            suggestion = s
             suggesting = false
+            guard form == resetCount, title == draft.title else { return }
+            suggestion = s
         }
     }
 
