@@ -360,9 +360,11 @@ final class MarketStore {
         guard issues.isEmpty, let price = draft.price, let category = draft.category else { return .blocked(issues) }
 
         let flagged = ListingValidator.flaggedTerm(in: draft)
-        let status: ListingStatus = flagged.map { .pendingReview(reason: "Possible prohibited item: “\($0)”") } ?? .active
         // Editing keeps the listing's history (ratings, age, stock, weight) instead of resetting it.
         let old = draft.editingID.flatMap { id in listings.first { $0.id == id } }
+        // A paused (inactive) listing stays paused after an edit instead of going live.
+        let wasPaused = old?.status == .inactive
+        let status: ListingStatus = flagged.map { .pendingReview(reason: "Possible prohibited item: “\($0)”") } ?? (wasPaused ? .inactive : .active)
         let listing = Listing(
             id: draft.editingID ?? UUID(),
             title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),

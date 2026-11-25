@@ -730,6 +730,7 @@ struct SubmissionResultView: View {
 
     private var symbol: String {
         switch result {
+        case .published(let l) where l.status == .inactive: "pause.circle.fill"
         case .published: "checkmark.seal.fill"
         case .needsReview: "hourglass.circle.fill"
         case .blocked: "exclamationmark.octagon.fill"
@@ -738,6 +739,7 @@ struct SubmissionResultView: View {
 
     private var tint: Color {
         switch result {
+        case .published(let l) where l.status == .inactive: .gray
         case .published: .brand
         case .needsReview: .orange
         case .blocked: .red
@@ -746,6 +748,7 @@ struct SubmissionResultView: View {
 
     private var title: String {
         switch result {
+        case .published(let l) where l.status == .inactive: "Changes saved. Still paused"
         case .published: "Approved automatically. You're live!"
         case .needsReview: "Sent to an admin for review"
         case .blocked: "Listing can't be published yet"
@@ -754,6 +757,7 @@ struct SubmissionResultView: View {
 
     private var message: String {
         switch result {
+        case .published(let l) where l.status == .inactive: "“\(l.title)” passed every required check, but it stays paused and hidden from buyers until you reactivate it from My listings."
         case .published(let l): "“\(l.title)” passed every required check and is now visible to buyers. No manual review was needed."
         case .needsReview(_, let reason): "\(reason). An administrator will approve it or send it back with a reason."
         case .blocked: "Fix the items below and submit again. Every listing needs a photo and a description."
