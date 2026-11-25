@@ -131,7 +131,7 @@ struct SearchView: View {
             }
         }
         .padding(.horizontal, 14)
-        .frame(height: 48)
+        .frame(minHeight: 48)
         .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
             .strokeBorder(focused ? Color.brand : Color.hairline.opacity(0.6), lineWidth: focused ? 1.5 : 1))
