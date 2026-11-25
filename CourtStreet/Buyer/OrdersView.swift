@@ -421,6 +421,7 @@ struct OrderDetailView: View {
             } label: {
                 Label("Demo: move to “\(next.title)”", systemImage: "forward.fill")
                     .font(.footnote.weight(.semibold))
+                    .frame(minHeight: 44)
             }
             .buttonStyle(.bordered)
             .tint(.secondary)

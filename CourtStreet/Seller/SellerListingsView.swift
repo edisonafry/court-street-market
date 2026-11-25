@@ -302,7 +302,9 @@ struct SellerOrderDetailView: View {
                                 Button {
                                     store.advance(order.id)
                                 } label: {
-                                    Label("Demo: mark “\(next.title)”", systemImage: "forward.fill").font(.footnote.weight(.semibold))
+                                    Label("Demo: mark “\(next.title)”", systemImage: "forward.fill")
+                                        .font(.footnote.weight(.semibold))
+                                        .frame(minHeight: 44)
                                 }
                                 .buttonStyle(.bordered)
                                 .tint(.secondary)
