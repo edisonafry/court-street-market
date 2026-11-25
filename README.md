@@ -151,7 +151,7 @@ The requirements come from the PA1 memo. The status column shows how the prototy
 | **Order history:** view past orders. | Built | Buyer → **Orders** |
 | **Shipping tracking:** see each order's shipping progress, with a link to the carrier's site. | Built | Orders → an order. Links open the real USPS, UPS, or FedEx tracking page (sample tracking numbers won't match a real package). |
 | **Ratings and feedback:** leave a star rating and comment for a seller after a purchase. | Built | Appears on delivered orders |
-| **Returns and refunds:** request a return on a delivered order within 14 days of delivery and see the refund amount before sending it. Small businesses accept any reason; individual sellers accept damaged, wrong, or not-as-described items. | Simulated | Orders → a delivered order → **Return or refund**. Try CS-1038 (small business) and CS-1033 (individual seller) to see the difference. |
+| **Returns and refunds:** request a return on a delivered order within 14 days of delivery and see the refund amount before sending it. Small businesses accept any reason; individual sellers accept damaged, wrong, or not-as-described items. If a seller declines a change of mind, the buyer can still request a protected return. | Simulated | Orders → a delivered order → **Return or refund**. Try CS-1038 (small business) and CS-1033 (individual seller) to see the difference. |
 
 ### Administrators
 
@@ -204,7 +204,7 @@ The in-app **Account → Version 1 scope** screen lists every feature with a *Ve
 | 6 | Admin / system | Approves or rejects the listing |
 | 7 | System | Publishes the listing and tracks inventory |
 
-**Rejection loop:** an admin returns the profile (step 2) or the listing (step 6) with a reason, and the seller revises and resubmits. In the app, rejected listings show the admin's reason and a **Fix & resubmit** button.
+**Rejection loop:** an admin returns the profile (step 2) or the listing (step 6) with a reason, and the seller revises and resubmits. In the app, rejected listings show the admin's reason and a **Fix & resubmit** button, and a resubmitted listing goes back to admin review.
 
 ### Purchase and fulfillment (PA2)
 

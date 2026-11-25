@@ -12,6 +12,16 @@ enum VersionHistory {
     }
 
     static let releases: [Release] = [
+        Release(version: "2.1", date: "Nov 25", changes: [
+            "Editing a listing keeps its state: paused stays paused, in-review stays in review, and a resubmitted rejected listing goes back to admin review",
+            "Paused listings say \"Not available right now\" instead of \"Sold out\"; Reactivate is hidden when there's no stock",
+            "A buyer can rate an order only once; a declined change-of-mind return can be reopened under purchase protection",
+            "Checkout explains a greyed-out Place order button; product pages explain Add to cart outside buyer mode",
+            "\"Reset filters\" only shows when filters are on, otherwise \"Clear search\"",
+            "Admin account rows have a visible actions menu",
+            "Removed copy promising emails the demo never sends; \"distance zone\" instead of \"Zone N\"",
+            "More VoiceOver labels and Dynamic Type fixes (sign-in, search, checkout item names, weekly chart)",
+        ]),
         Release(version: "2.0", date: "Nov 24", changes: [
             "Tap a listing photo to open it full screen, for buyers (product page) and sellers (Listings and the Sell form)",
             "Pinch or double-tap to zoom, drag to pan, and swipe between a listing's photos",

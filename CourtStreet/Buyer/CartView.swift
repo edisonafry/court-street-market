@@ -314,8 +314,9 @@ struct CheckoutView: View {
                             ProductArt(listing: item.listing, cornerRadius: 8).frame(width: 36, height: 36)
                             Text(item.listing.title).font(.subheadline)
                             Spacer()
-                            Text("×\(item.line.quantity)").foregroundStyle(.secondary)
-                            Text((item.listing.price * Double(item.line.quantity)).usd).font(.subheadline)
+                            // Long titles wrap; the quantity and price keep their full width.
+                            Text("×\(item.line.quantity)").foregroundStyle(.secondary).fixedSize()
+                            Text((item.listing.price * Double(item.line.quantity)).usd).font(.subheadline).fixedSize()
                         }
                     }
                     HStack(spacing: 6) {
