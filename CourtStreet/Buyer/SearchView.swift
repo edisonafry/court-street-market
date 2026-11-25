@@ -85,7 +85,11 @@ struct SearchView: View {
                         } description: {
                             Text("Try a different search or reset your filters.")
                         } actions: {
-                            Button("Reset filters", action: reset)
+                            if activeFilterCount > 0 {
+                                Button("Reset filters", action: reset)
+                            } else if !query.isEmpty {
+                                Button("Clear search") { query = "" }
+                            }
                         }
                         .padding(.top, 30)
                     } else {
