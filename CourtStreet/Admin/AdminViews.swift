@@ -44,7 +44,12 @@ struct AdminOverviewView: View {
     ]
 
     var body: some View {
-        let gmv = revenue.suffix(4).reduce(0) { $0 + $1.value }
+        // Orders placed this session add to the sample numbers; the newest week gets the same amount.
+        let session = store.sessionSales30Days
+        let gmv = revenue.suffix(4).reduce(0) { $0 + $1.value } + session
+        let chartPoints = revenue.enumerated().map { index, point in
+            index == revenue.count - 1 ? ChartPoint(point.label, point.value + session) : point
+        }
         NavigationStack {
             ReadableScroll(maxWidth: Layout.wide) {
                 VStack(alignment: .leading, spacing: 20) {
@@ -63,7 +68,7 @@ struct AdminOverviewView: View {
                             Spacer()
                             StatusPill(text: "+18% vs. Oct", color: .brand, symbol: "arrow.up.right")
                         }
-                        Chart(revenue) { point in
+                        Chart(chartPoints) { point in
                             AreaMark(x: .value("Week", point.label), y: .value("Sales", point.value))
                                 .foregroundStyle(LinearGradient(colors: [Color.brand.opacity(0.35), Color.brand.opacity(0.02)],
                                                                 startPoint: .top, endPoint: .bottom))

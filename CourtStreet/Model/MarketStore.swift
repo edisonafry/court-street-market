@@ -35,6 +35,8 @@ final class MarketStore {
     var listings: [Listing]
     var reviews: [UUID: [Review]]
     var orders: [Order]
+    /// IDs of the orders seeded at launch, so admin sales reports can count only orders placed this session.
+    private let launchOrderIDs: Set<UUID>
     var cart: [CartLine] = []
     var saved: Set<UUID> = []
     /// Most recent first, no duplicates, capped at 8. In memory only, so it resets on launch.
@@ -51,6 +53,7 @@ final class MarketStore {
         listings = data.listings
         reviews = data.reviews
         orders = data.orders
+        launchOrderIDs = Set(data.orders.map(\.id))
         applications = data.applications
         accounts = data.accounts
         currentSellerID = data.currentSellerID
@@ -320,6 +323,15 @@ final class MarketStore {
         let gross = 1_056.0 + live.reduce(0) { $0 + $1.subtotal }
         let payout = 98.40 + live.filter { $0.status == .delivered }.reduce(0) { $0 + $1.payout }
         return (gross, 22 + live.count, payout)
+    }
+
+    /// Subtotal of non-refunded orders placed this session in the last 30 days.
+    /// Orders seeded at launch are left out, so the admin sample numbers stay the same.
+    var sessionSales30Days: Double {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? .distantPast
+        return orders
+            .filter { !launchOrderIDs.contains($0.id) && !$0.isRefunded && $0.placedAt >= cutoff }
+            .reduce(0) { $0 + $1.subtotal }
     }
 
     /// Sales per week for the last four weeks, oldest first, ending with the current week.
