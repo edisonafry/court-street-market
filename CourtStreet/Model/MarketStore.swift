@@ -368,7 +368,10 @@ final class MarketStore {
         let wasPaused = old?.status == .inactive
         // A listing the admin rejected goes back to review when the seller resubmits it.
         let resubmitted = old?.status.isRejected == true
+        // A listing still in admin review stays in review after an edit, keeping its reason.
+        let pendingReason: String? = old.flatMap { $0.status.isPending ? ($0.status.reason ?? "") : nil }
         let status: ListingStatus = flagged.map { .pendingReview(reason: "Possible prohibited item: “\($0)”") }
+            ?? pendingReason.map { ListingStatus.pendingReview(reason: $0.isEmpty ? "Edited while in review" : $0) }
             ?? (resubmitted ? .pendingReview(reason: "Resubmitted after changes") : (wasPaused ? .inactive : .active))
         let listing = Listing(
             id: draft.editingID ?? UUID(),
