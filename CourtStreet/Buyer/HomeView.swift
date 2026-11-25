@@ -192,7 +192,7 @@ struct FeaturedCard: View {
             .foregroundStyle(.white)
             .padding(18)
         }
-        .frame(height: 210)
+        .frame(minHeight: 210)
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .shadow(color: .black.opacity(0.12), radius: 14, y: 8)
         .accessibilityElement(children: .combine)
