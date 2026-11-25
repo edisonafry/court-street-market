@@ -407,7 +407,7 @@ struct SellerOrderDetailView: View {
             .pickerStyle(.segmented)
 
             if let service = order.shippingService, let pounds = order.billablePounds, let zone = order.shippingZone {
-                Text("Buyer paid \(order.shipping.usd) for \(service.rawValue) · \(pounds) lb · Zone \(zone)")
+                Text("Buyer paid \(order.shipping.usd) for \(service.rawValue) · \(pounds) lb · distance zone \(zone)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

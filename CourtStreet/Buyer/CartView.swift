@@ -244,7 +244,7 @@ struct CheckoutView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .card()
 
-                Text("Sales tax is collected by the marketplace and sent to your state; it isn't a marketplace fee. Shipping is the carrier's rate for each seller's package, based on weight and distance.")
+                Text("Sales tax is collected by the marketplace and sent to your state; it isn't a marketplace fee. Shipping is the carrier's rate for each seller's package, based on weight and distance. Distance zones are bands of distance between the seller and the buyer.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -310,7 +310,7 @@ struct CheckoutView: View {
                     }
                     HStack(spacing: 6) {
                         Image(systemName: "truck.box.fill").foregroundStyle(Color.brand)
-                        Text("\(shipment.quote.service.rawValue) · \(shipment.quote.billablePounds) lb · Zone \(shipment.quote.zone)")
+                        Text("\(shipment.quote.service.rawValue) · \(shipment.quote.billablePounds) lb · distance zone \(shipment.quote.zone)")
                     }
                     .font(.caption)
                     Text(shipment.quote.arrivalText).font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
