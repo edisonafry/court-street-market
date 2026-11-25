@@ -494,7 +494,7 @@ struct AdminAccountsView: View {
                         }
                         HStack(spacing: 14) {
                             Label(account.type, systemImage: "person.text.rectangle")
-                            Label("\(account.orders) orders", systemImage: "bag")
+                            Label("\(account.orders) \(account.orders == 1 ? "order" : "orders")", systemImage: "bag")
                             if account.reports > 0 {
                                 Label(account.reports == 1 ? "1 report" : "\(account.reports) reports", systemImage: "flag.fill").foregroundStyle(.orange)
                             }

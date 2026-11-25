@@ -212,7 +212,7 @@ struct CollectionView: View {
                     FeaturedCard(collection: collection)
                         .padding(.horizontal)
                 }
-                Text("\(items.count) items")
+                Text("\(items.count) \(items.count == 1 ? "item" : "items")")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)

@@ -200,7 +200,7 @@ struct SearchView: View {
 
             Toggle("In stock only", isOn: $inStockOnly)
 
-            Button("Apply filters · \(results.count) results") {
+            Button("Apply filters · \(results.count) \(results.count == 1 ? "result" : "results")") {
                 showFilters = false
                 focused = false
             }
@@ -232,7 +232,7 @@ struct SearchView: View {
 
     private var resultsHeader: some View {
         HStack {
-            Text("\(results.count) results")
+            Text("\(results.count) \(results.count == 1 ? "result" : "results")")
                 .font(.subheadline.weight(.semibold))
                 .contentTransition(.numericText())
             Spacer()
