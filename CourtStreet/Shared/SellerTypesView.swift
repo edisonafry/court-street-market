@@ -11,7 +11,7 @@ struct SellerTypesView: View {
     var body: some View {
         ReadableScroll(maxWidth: Layout.wide) {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Both seller types pay the same 8% service fee and get paid the same way. The difference is how much you sell and what tools you need.")
+                Text("Both seller types pay the same \(Int(MarketStore.serviceFeeRate * 100))% service fee and get paid the same way. The difference is how much you sell and what tools you need.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 

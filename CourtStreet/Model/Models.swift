@@ -72,7 +72,7 @@ enum SellerKind: String, CaseIterable, Identifiable {
             Feature(title: "Branded storefront", detail: "Profile shows your initials.", included: false),
             Feature(title: "Verified business badge", detail: "Not available.", included: false),
             Feature(title: "Returns", detail: returnPolicy + ".", included: true),
-            Feature(title: "Service fee", detail: "8% of each sale, taken from the payout. No monthly fee.", included: true),
+            Feature(title: "Service fee", detail: "\(Int(MarketStore.serviceFeeRate * 100))% of each sale, taken from the payout. No monthly fee.", included: true),
         ]
         case .business: [
             Feature(title: "Sign-up", detail: "Business name plus identity and bank checks. Approved automatically when valid.", included: true),
@@ -81,7 +81,7 @@ enum SellerKind: String, CaseIterable, Identifiable {
             Feature(title: "Branded storefront", detail: "Upload your logo for your shop and listings.", included: true),
             Feature(title: "Verified business badge", detail: "Shown next to your name once checks pass.", included: true),
             Feature(title: "Returns", detail: returnPolicy + ", plus purchase protection.", included: true),
-            Feature(title: "Service fee", detail: "8% of each sale, taken from the payout. No monthly fee.", included: true),
+            Feature(title: "Service fee", detail: "\(Int(MarketStore.serviceFeeRate * 100))% of each sale, taken from the payout. No monthly fee.", included: true),
         ]
         }
     }
