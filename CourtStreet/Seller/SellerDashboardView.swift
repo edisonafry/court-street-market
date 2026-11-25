@@ -36,7 +36,9 @@ struct SellerDashboardView: View {
                             HStack(spacing: 5) {
                                 Text(seller.name).font(.title2.weight(.bold))
                                 if seller.verified {
-                                    Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.brand)
+                                    Image(systemName: "checkmark.seal.fill")
+                                        .foregroundStyle(Color.brand)
+                                        .accessibilityLabel("Verified seller")
                                 }
                             }
                             Text("\(seller.kind.title) · Overview for \(Date().formatted(.dateTime.month(.wide)))")
