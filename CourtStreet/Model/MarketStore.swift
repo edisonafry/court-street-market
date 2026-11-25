@@ -369,7 +369,8 @@ final class MarketStore {
             price: price, category: category, condition: draft.condition,
             details: draft.details.trimmingCharacters(in: .whitespacesAndNewlines),
             sellerID: currentSellerID,
-            stock: currentSellerKind == .business ? max(1, draft.stock) : (old?.stock ?? 1),
+            // A new business listing starts at 1 or more; an edit keeps 0 so a sold-out item stays sold out.
+            stock: currentSellerKind == .business ? (old == nil ? max(1, draft.stock) : max(0, draft.stock)) : (old?.stock ?? 1),
             sku: draft.sku.isEmpty ? nil : draft.sku,
             symbol: draft.symbol ?? category.symbol,
             photos: draft.photos, status: status, createdAt: old?.createdAt ?? Date(),
