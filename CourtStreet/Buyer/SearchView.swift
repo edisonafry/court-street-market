@@ -246,6 +246,9 @@ struct SearchView: View {
                     Image(systemName: "chevron.down")
                 }
                 .font(.subheadline)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .accessibilityLabel("Sort results, currently \(sort.rawValue)")
             }
         }
     }
