@@ -302,7 +302,7 @@ struct CheckoutView: View {
                     ForEach(shipment.items, id: \.line.id) { item in
                         HStack(spacing: 10) {
                             ProductArt(listing: item.listing, cornerRadius: 8).frame(width: 36, height: 36)
-                            Text(item.listing.title).font(.subheadline).lineLimit(1)
+                            Text(item.listing.title).font(.subheadline)
                             Spacer()
                             Text("×\(item.line.quantity)").foregroundStyle(.secondary)
                             Text((item.listing.price * Double(item.line.quantity)).usd).font(.subheadline)
