@@ -134,7 +134,7 @@ struct SellerDashboardView: View {
                 attentionRow("Return requests", count: store.returnRequests.count, symbol: "arrow.uturn.backward.circle", tint: .orange) { store.sellerTab = .orders }
                 Divider()
             }
-            attentionRow("Low-stock items", count: store.lowStock.count, symbol: "exclamationmark.triangle", tint: .orange) { store.sellerTab = .listings }
+            attentionRow("Low or sold-out items", count: store.lowStock.count, symbol: "exclamationmark.triangle", tint: .orange) { store.sellerTab = .listings }
             Divider()
             attentionRow("Listings needing changes", count: rejected, symbol: "xmark.octagon", tint: .red) { store.sellerTab = .listings }
             if pending > 0 {
