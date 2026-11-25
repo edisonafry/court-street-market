@@ -12,6 +12,11 @@ enum VersionHistory {
     }
 
     static let releases: [Release] = [
+        Release(version: "2.0", date: "Nov 24", changes: [
+            "Tap a listing photo to open it full screen, for buyers (product page) and sellers (Listings and the Sell form)",
+            "Pinch or double-tap to zoom, drag to pan, and swipe between a listing's photos",
+            "Seller listing thumbnails show how many photos a listing has",
+        ]),
         Release(version: "1.9", date: "Nov 24", changes: [
             "Listing assistant resets when the title or category changes",
             "Admin sales tiles, top categories, and top sellers count orders placed during the demo (refunds excluded)",

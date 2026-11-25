@@ -11,6 +11,7 @@ struct CreateListingView: View {
     @State private var priceText = ""
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var showCamera = false
+    @State private var viewer: PhotoViewerItem?
     @State private var attemptedSubmit = false
     @State private var shake = 0
     @State private var result: ResultSheet?
@@ -98,6 +99,7 @@ struct CreateListingView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
             }
+            .photoViewer(item: $viewer)
             .fullScreenCover(isPresented: $showCamera) {
                 CameraPicker { image in
                     if let data = image.jpegData(compressionQuality: 0.8) { addPhotos([.data(data)]) }
@@ -162,6 +164,14 @@ struct CreateListingView: View {
                     ForEach(Array(draft.photos.enumerated()), id: \.offset) { index, photo in
                         ProductArt(photo: photo, symbol: draft.category?.symbol ?? "photo", category: draft.category ?? .home)
                             .frame(width: 112, height: 112)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                viewer = PhotoViewerItem(photos: draft.photos,
+                                                         title: draft.title.isEmpty ? "Your photos" : draft.title, start: index)
+                            }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityLabel("Photo \(index + 1)\(index == 0 ? ", cover" : "")")
+                            .accessibilityHint("Double-tap to view full screen and zoom")
                             .overlay(alignment: .bottomLeading) {
                                 if index == 0 {
                                     Text("Cover")

@@ -6,7 +6,9 @@ cd "$(git rev-parse --show-toplevel)"
 f=CourtStreet/App/AppVersion.swift
 old=$(sed -n 's/.*prototype = "\([0-9]*\.[0-9]*\)".*/\1/p' "$f")
 [ -n "$old" ] || { echo "bump-version: couldn't read the version in $f" >&2; exit 1; }
-new="${old%%.*}.$(( ${old#*.} + 1 ))"
+major=${old%%.*}; minor=${old#*.}
+# 1.8 -> 1.9 -> 2.0: roll over after .9 so versions never read as "1.10".
+if [ "$minor" -ge 9 ]; then new="$((major + 1)).0"; else new="$major.$((minor + 1))"; fi
 sed -i '' "s/prototype = \"$old\"/prototype = \"$new\"/" "$f"
 git add "$f"
 echo "Prototype version $old -> $new (staged; commit it with your change)"

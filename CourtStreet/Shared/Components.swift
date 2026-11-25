@@ -59,52 +59,70 @@ struct ProductArt: View {
     }
 }
 
-/// Swipeable photos for the product page, with a "2 of 3" count. Swipe or tap to see the next photo.
-/// One photo (or none) shows plain ProductArt.
+/// Swipeable photos for the product page, with a "2 of 3" count. Tap a photo to open it full screen and zoom.
+/// A listing with no photos shows category art.
 struct ProductGallery: View {
     let listing: Listing
     @State private var current: Int? = 0
+    @State private var viewer: PhotoViewerItem?
 
     private var page: Int { current ?? 0 }
 
     var body: some View {
-        if listing.photos.count > 1 {
-            // A paging scroll view instead of a page-style TabView, which doesn't swipe reliably
-            // inside the product page's stretchy header.
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(Array(listing.photos.enumerated()), id: \.offset) { index, photo in
-                        ProductArt(photo: photo, symbol: listing.symbol, category: listing.category, cornerRadius: 0)
-                            .containerRelativeFrame(.horizontal)
-                            .id(index)
+        Group {
+            if listing.photos.count > 1 {
+                // A paging scroll view instead of a page-style TabView, which doesn't swipe reliably
+                // inside the product page's stretchy header.
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 0) {
+                        ForEach(Array(listing.photos.enumerated()), id: \.offset) { index, photo in
+                            ProductArt(photo: photo, symbol: listing.symbol, category: listing.category, cornerRadius: 0)
+                                .containerRelativeFrame(.horizontal)
+                                .id(index)
+                        }
                     }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
+                .scrollTargetBehavior(.paging)
+                .scrollIndicators(.hidden)
+                .scrollPosition(id: $current)
+                .overlay(alignment: .bottomTrailing) {
+                    Text("\(page + 1) of \(listing.photos.count)")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .padding(.trailing, 14)
+                        .padding(.bottom, 40)
+                        .accessibilityHidden(true)
+                }
+            } else {
+                ProductArt(listing: listing, cornerRadius: 0)
             }
-            .scrollTargetBehavior(.paging)
-            .scrollIndicators(.hidden)
-            .scrollPosition(id: $current)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(.smooth) { current = (page + 1) % listing.photos.count }
-            }
-            .accessibilityElement()
-            .accessibilityLabel("Photo \(page + 1) of \(listing.photos.count)")
-            .accessibilityHint("Double-tap for the next photo")
-            .accessibilityAddTraits(.isButton)
-            .overlay(alignment: .bottomTrailing) {
-                Text("\(page + 1) of \(listing.photos.count)")
-                    .font(.caption.weight(.semibold).monospacedDigit())
+        }
+        .overlay(alignment: .bottomLeading) {
+            if !listing.photos.isEmpty {
+                Label("Tap to zoom", systemImage: "arrow.up.left.and.arrow.down.right")
+                    .font(.caption.weight(.semibold))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(.ultraThinMaterial, in: Capsule())
-                    .padding(.trailing, 14)
+                    .padding(.leading, 14)
                     .padding(.bottom, 40)
                     .accessibilityHidden(true)
             }
-        } else {
-            ProductArt(listing: listing, cornerRadius: 0)
         }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard !listing.photos.isEmpty else { return }
+            viewer = PhotoViewerItem(photos: listing.photos, title: listing.title, start: page)
+        }
+        .accessibilityElement()
+        .accessibilityLabel(listing.photos.isEmpty ? "No photo"
+                            : "Photo \(page + 1) of \(listing.photos.count)")
+        .accessibilityHint(listing.photos.isEmpty ? "" : "Double-tap to view full screen and zoom")
+        .accessibilityAddTraits(listing.photos.isEmpty ? .isImage : [.isImage, .isButton])
+        .photoViewer(item: $viewer)
     }
 }
 

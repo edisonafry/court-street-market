@@ -81,12 +81,32 @@ private struct SellerListingCard: View {
     let listing: Listing
     var onEdit: () -> Void
     var onDelete: () -> Void
+    @State private var viewer: PhotoViewerItem?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
                 ProductArt(listing: listing, cornerRadius: 12)
                     .frame(width: 74, height: 74)
+                    .overlay(alignment: .bottomTrailing) {
+                        if listing.photos.count > 1 {
+                            Text("\(listing.photos.count)")
+                                .font(.caption2.weight(.bold))
+                                .padding(.horizontal, 5).padding(.vertical, 2)
+                                .background(.thinMaterial, in: Capsule())
+                                .padding(4)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        guard !listing.photos.isEmpty else { return }
+                        viewer = PhotoViewerItem(photos: listing.photos, title: listing.title)
+                    }
+                    .accessibilityElement()
+                    .accessibilityLabel(listing.photos.isEmpty ? "No photo" : "\(listing.photos.count) photo\(listing.photos.count == 1 ? "" : "s")")
+                    .accessibilityHint(listing.photos.isEmpty ? "" : "Double-tap to view full screen and zoom")
+                    .accessibilityAddTraits(listing.photos.isEmpty ? .isImage : [.isImage, .isButton])
+                    .photoViewer(item: $viewer)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .top) {
                         Text(listing.title).font(.headline).lineLimit(2)

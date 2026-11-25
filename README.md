@@ -125,7 +125,7 @@ The requirements come from the PA1 memo. The status column shows how the prototy
 
 | Requirement | Status | Where in the app |
 |---|---|---|
-| **Listing creation:** create a listing from your phone by taking or choosing photos. | Built | Seller → **Sell**: add up to 6 photos (Take photo, Choose from library, or Use demo photo); the first is the cover. Buyers swipe or tap through them on the product page. |
+| **Listing creation:** create a listing from your phone by taking or choosing photos. | Built | Seller → **Sell**: add up to 6 photos (Take photo, Choose from library, or Use demo photo); the first is the cover. Buyers swipe through them on the product page; tapping a photo opens it full screen with pinch or double-tap zoom (sellers can do the same from Listings and the Sell form). |
 | **Mandatory fields:** block publishing if there's no photo or no description. | Built | Submitting shows exactly what's missing. Title, category, and price are also required. |
 | **Automatic approval:** approve a listing automatically once every mandatory field passes, with no manual review. | Built | Valid listings go live instantly ("Approved automatically. You're live!"). Listings that may break policy go to an admin instead; see [Placeholder values](#placeholder-values). |
 | **AI listing assistance:** suggest a description and a price range from similar items; the seller can accept, edit, or ignore both. | Built | Sell → **Listing assistant**. Accepted text gets an "AI draft" badge, and listings made with it show an "AI" tag. |
