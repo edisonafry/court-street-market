@@ -125,7 +125,7 @@ private struct SellerListingCard: View {
                     .buttonStyle(.bordered)
                     .tint(listing.status.isRejected ? .red : .brand)
                     .frame(minHeight: 44)
-                if store.currentSellerKind == .business && listing.status == .active {
+                if store.currentSellerKind == .business && (listing.status == .active || listing.status == .inactive) {
                     Stepper("Stock", value: Binding(
                         get: { listing.stock },
                         set: { var l = listing; l.stock = max(0, $0); store.updateListing(l) }

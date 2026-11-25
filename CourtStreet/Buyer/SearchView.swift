@@ -122,7 +122,10 @@ struct SearchView: View {
                 Button {
                     query = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Clear search")
             }
@@ -243,6 +246,9 @@ struct SearchView: View {
                     Image(systemName: "chevron.down")
                 }
                 .font(.subheadline)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .accessibilityLabel("Sort results, currently \(sort.rawValue)")
             }
         }
     }

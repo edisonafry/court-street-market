@@ -251,6 +251,8 @@ struct ProductDetailView: View {
                 } label: {
                     Label("\(inCart) in your cart · View cart", systemImage: "cart.fill")
                         .font(.footnote.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .transition(.opacity)
             }

@@ -74,7 +74,10 @@ enum ListingAssistant {
     static func priceRange(category: Category, condition: Condition, comparables: [Listing]) -> (Double, Double, Int)? {
         let prices = comparables.filter { $0.category == category }.map(\.price).sorted()
         guard !prices.isEmpty else { return nil }
-        let median = prices[prices.count / 2] * condition.priceFactor
+        let mid = prices.count / 2
+        // An even count has two middle prices; the median is their average.
+        let middle = prices.count % 2 == 0 ? (prices[mid - 1] + prices[mid]) / 2 : prices[mid]
+        let median = middle * condition.priceFactor
         let low = max(1, (median * 0.85).rounded())
         let high = max(low + 2, (median * 1.15).rounded())
         // Sample marketplace history widens the comparable pool beyond live listings.

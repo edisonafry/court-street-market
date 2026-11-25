@@ -425,8 +425,13 @@ struct OrderConfirmationView: View {
 /// Structured shipping address; shipping rates and sales tax update as the state and ZIP change.
 struct AddressForm: View {
     @Binding var address: PostalAddress
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        // At accessibility text sizes, stack State and ZIP vertically so the five digits are never clipped.
+        let stateZipLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
         VStack(alignment: .leading, spacing: 10) {
             TextField("Full name", text: $address.name)
                 .textContentType(.name)
@@ -434,7 +439,7 @@ struct AddressForm: View {
                 .textContentType(.fullStreetAddress)
             TextField("City", text: $address.city)
                 .textContentType(.addressCity)
-            HStack(spacing: 10) {
+            stateZipLayout {
                 Picker("State", selection: $address.state) {
                     ForEach(USState.all) { Text("\($0.name) (\($0.code))").tag($0.code) }
                 }
@@ -446,7 +451,7 @@ struct AddressForm: View {
                 TextField("ZIP", text: $address.zip)
                     .keyboardType(.numberPad)
                     .textContentType(.postalCode)
-                    .frame(width: 110)
+                    .frame(minWidth: 110)
                     .onChange(of: address.zip) { _, new in
                         let digits = String(new.filter(\.isNumber).prefix(5))
                         if digits != new { address.zip = digits }
