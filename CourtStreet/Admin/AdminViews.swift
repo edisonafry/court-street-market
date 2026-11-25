@@ -475,10 +475,26 @@ struct AdminAccountsView: View {
                             }
                             Spacer()
                             StatusPill(text: account.status.rawValue, color: account.status.color)
+                            Menu {
+                                if account.status == .active {
+                                    Button("Suspend", systemImage: "pause.circle") { confirming = (account, .suspended) }
+                                } else {
+                                    Button("Reactivate", systemImage: "play.circle") { store.setStatus(.active, account: account.id) }
+                                }
+                                if account.status != .deactivated {
+                                    Button("Deactivate", systemImage: "xmark.circle", role: .destructive) { confirming = (account, .deactivated) }
+                                }
+                            } label: {
+                                Image(systemName: "ellipsis.circle")
+                                    .font(.title2)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .accessibilityLabel("Account actions for \(account.name)")
                         }
                         HStack(spacing: 14) {
                             Label(account.type, systemImage: "person.text.rectangle")
-                            Label("\(account.orders) orders", systemImage: "bag")
+                            Label("\(account.orders) \(account.orders == 1 ? "order" : "orders")", systemImage: "bag")
                             if account.reports > 0 {
                                 Label(account.reports == 1 ? "1 report" : "\(account.reports) reports", systemImage: "flag.fill").foregroundStyle(.orange)
                             }

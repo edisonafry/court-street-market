@@ -158,7 +158,7 @@ private struct SellerListingCard: View {
                 Menu {
                     if listing.status == .active {
                         Button("Deactivate", systemImage: "pause.circle") { store.setActive(false, listingID: listing.id) }
-                    } else if listing.status == .inactive {
+                    } else if listing.status == .inactive && listing.stock > 0 {
                         Button("Reactivate", systemImage: "play.circle") { store.setActive(true, listingID: listing.id) }
                     }
                     Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
@@ -407,7 +407,7 @@ struct SellerOrderDetailView: View {
             .pickerStyle(.segmented)
 
             if let service = order.shippingService, let pounds = order.billablePounds, let zone = order.shippingZone {
-                Text("Buyer paid \(order.shipping.usd) for \(service.rawValue) · \(pounds) lb · Zone \(zone)")
+                Text("Buyer paid \(order.shipping.usd) for \(service.rawValue) · \(pounds) lb · distance zone \(zone)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -437,7 +437,7 @@ struct SellerOrderDetailView: View {
                 store.ship(order.id, carrier: carrier,
                            trackingNumber: method == .own ? tracking.trimmingCharacters(in: .whitespaces) : nil,
                            buyLabel: method == .label)
-                store.showToast(method == .label ? "Label purchased. Print it from your email" : "Tracking added. Buyer notified",
+                store.showToast(method == .label ? "Label purchased. Demo only: nothing is printed or emailed" : "Tracking added. Buyer notified",
                                 symbol: "shippingbox.fill")
             } label: {
                 Text(method == .label ? "Buy & print label · \(order.labelPrice(carrier).usd)" : "Mark as shipped")

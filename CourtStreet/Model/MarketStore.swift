@@ -238,7 +238,9 @@ final class MarketStore {
     }
 
     func submitReview(orderID: UUID, stars: Int, comment: String) {
-        guard let i = orders.firstIndex(where: { $0.id == orderID }) else { return }
+        // Only a delivered order that has no review yet can be rated, so a double tap can't count twice.
+        guard let i = orders.firstIndex(where: { $0.id == orderID }),
+              orders[i].status == .delivered, orders[i].review == nil else { return }
         let review = Review(author: firstName, stars: stars, comment: comment, date: Date())
         orders[i].review = review
         let sellerID = orders[i].sellerID
@@ -269,6 +271,8 @@ final class MarketStore {
     func requestReturn(orderID: UUID, reason: ReturnReason, note: String) {
         guard let i = orders.firstIndex(where: { $0.id == orderID }), orders[i].canRequestReturn else { return }
         if !reason.isProtected, seller(orders[i].sellerID)?.kind.acceptsAnyReturn != true { return }
+        // After a decline, only a purchase protection reason can be requested again.
+        if orders[i].isDeclined, !reason.isProtected { return }
         orders[i].returnRequest = ReturnRequest(reason: reason, note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                                                 requestedAt: Date())
     }
@@ -358,16 +362,25 @@ final class MarketStore {
         guard issues.isEmpty, let price = draft.price, let category = draft.category else { return .blocked(issues) }
 
         let flagged = ListingValidator.flaggedTerm(in: draft)
-        let status: ListingStatus = flagged.map { .pendingReview(reason: "Possible prohibited item: “\($0)”") } ?? .active
         // Editing keeps the listing's history (ratings, age, stock, weight) instead of resetting it.
         let old = draft.editingID.flatMap { id in listings.first { $0.id == id } }
+        // A paused (inactive) listing stays paused after an edit instead of going live.
+        let wasPaused = old?.status == .inactive
+        // A listing the admin rejected goes back to review when the seller resubmits it.
+        let resubmitted = old?.status.isRejected == true
+        // A listing still in admin review stays in review after an edit, keeping its reason.
+        let pendingReason: String? = old.flatMap { $0.status.isPending ? ($0.status.reason ?? "") : nil }
+        let status: ListingStatus = flagged.map { .pendingReview(reason: "Possible prohibited item: “\($0)”") }
+            ?? pendingReason.map { ListingStatus.pendingReview(reason: $0.isEmpty ? "Edited while in review" : $0) }
+            ?? (resubmitted ? .pendingReview(reason: "Resubmitted after changes") : (wasPaused ? .inactive : .active))
         let listing = Listing(
             id: draft.editingID ?? UUID(),
             title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
             price: price, category: category, condition: draft.condition,
             details: draft.details.trimmingCharacters(in: .whitespacesAndNewlines),
             sellerID: currentSellerID,
-            stock: currentSellerKind == .business ? max(1, draft.stock) : (old?.stock ?? 1),
+            // A new business listing starts at 1 or more; an edit keeps 0 so a sold-out item stays sold out.
+            stock: currentSellerKind == .business ? (old == nil ? max(1, draft.stock) : max(0, draft.stock)) : (old?.stock ?? 1),
             sku: draft.sku.isEmpty ? nil : draft.sku,
             symbol: draft.symbol ?? category.symbol,
             photos: draft.photos, status: status, createdAt: old?.createdAt ?? Date(),
@@ -380,8 +393,8 @@ final class MarketStore {
         } else {
             listings.insert(listing, at: 0)
         }
-        if flagged == nil { autoApprovedToday.listings += 1 }
-        return flagged == nil ? .published(listing) : .needsReview(listing, status.reason ?? "")
+        if !status.isPending { autoApprovedToday.listings += 1 }
+        return status.isPending ? .needsReview(listing, status.reason ?? "") : .published(listing)
     }
 
     func setActive(_ active: Bool, listingID: UUID) {

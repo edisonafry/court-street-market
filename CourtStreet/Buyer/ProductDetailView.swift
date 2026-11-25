@@ -121,13 +121,13 @@ struct ProductDetailView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Quantity").font(.headline)
-                    Text(listing.stock > 0 ? "\(listing.stock) in stock" : "Sold out")
+                    Text(quantityNote(listing))
                         .font(.caption)
                         .foregroundStyle(listing.stock <= 2 ? .orange : .secondary)
                 }
                 Spacer()
                 QuantityStepper(value: $quantity, range: 1...max(1, listing.stock))
-                    .disabled(listing.stock == 0)
+                    .disabled(!listing.isPurchasable)
             }
 
             Picker("Information", selection: $tab) {
@@ -171,6 +171,16 @@ struct ProductDetailView: View {
     }
 
     // Up to six other in-stock listings in the same category.
+    /// Paused or in-review listings are not sold out, so don't show a stock count for them.
+    private func quantityNote(_ listing: Listing) -> String {
+        guard listing.status == .active else { return "Not available" }
+        return listing.stock > 0 ? "\(listing.stock) in stock" : "Sold out"
+    }
+
+    private func unavailableTitle(_ listing: Listing) -> String {
+        listing.status == .active ? "Sold out" : "Not available right now"
+    }
+
     @ViewBuilder
     private func moreLikeThis(_ listing: Listing) -> some View {
         let similar = Array(store.activeListings
@@ -256,6 +266,13 @@ struct ProductDetailView: View {
                 }
                 .transition(.opacity)
             }
+            if store.role != .buyer {
+                Text("Sign in as a buyer to add items to your cart.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+            }
             Button {
                 // addToCart tops the cart up to the stock limit, so say what was actually added.
                 let room = max(0, listing.stock - inCart)
@@ -269,7 +286,7 @@ struct ProductDetailView: View {
                     store.showToast("Added the last \(room) in stock", symbol: "cart.fill.badge.plus")
                 }
             } label: {
-                Text(listing.isPurchasable ? "Add to cart · \((listing.price * Double(quantity)).usd)" : "Sold out")
+                Text(listing.isPurchasable ? "Add to cart · \((listing.price * Double(quantity)).usd)" : unavailableTitle(listing))
                     .contentTransition(.numericText())
             }
             .buttonStyle(.primary)

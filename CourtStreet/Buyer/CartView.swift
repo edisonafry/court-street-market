@@ -244,7 +244,7 @@ struct CheckoutView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .card()
 
-                Text("Sales tax is collected by the marketplace and sent to your state; it isn't a marketplace fee. Shipping is the carrier's rate for each seller's package, based on weight and distance.")
+                Text("Sales tax is collected by the marketplace and sent to your state; it isn't a marketplace fee. Shipping is the carrier's rate for each seller's package, based on weight and distance. Distance zones are bands of distance between the seller and the buyer.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -255,19 +255,29 @@ struct CheckoutView: View {
         .navigationTitle("Checkout")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            Button(action: placeOrder) {
-                if processing {
-                    HStack(spacing: 10) {
-                        ProgressView().tint(.white)
-                        Text("Processing payment…")
-                    }
-                } else {
-                    Label("Place order · \(store.cartTotal.usd)", systemImage: payment == .applePay ? "apple.logo" : "lock.fill")
+            VStack(spacing: 8) {
+                // Explains why the button is greyed out while the address editor is still open.
+                if editingAddress && store.shippingAddress.isComplete {
+                    Text("Tap Done to confirm your address before you place the order.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
                 }
+                Button(action: placeOrder) {
+                    if processing {
+                        HStack(spacing: 10) {
+                            ProgressView().tint(.white)
+                            Text("Processing payment…")
+                        }
+                    } else {
+                        Label("Place order · \(store.cartTotal.usd)", systemImage: payment == .applePay ? "apple.logo" : "lock.fill")
+                    }
+                }
+                .buttonStyle(PrimaryButtonStyle(tint: payment == .applePay ? .black : .brand))
+                // Disabled while processing so a double tap can't create a duplicate order or charge.
+                .disabled(processing || store.cartItems.isEmpty || editingAddress || !store.shippingAddress.isComplete)
             }
-            .buttonStyle(PrimaryButtonStyle(tint: payment == .applePay ? .black : .brand))
-            // Disabled while processing so a double tap can't create a duplicate order or charge.
-            .disabled(processing || store.cartItems.isEmpty || editingAddress || !store.shippingAddress.isComplete)
             .frame(maxWidth: Layout.readable)
             .padding(.horizontal)
             .padding(.vertical, 10)
@@ -302,7 +312,7 @@ struct CheckoutView: View {
                     ForEach(shipment.items, id: \.line.id) { item in
                         HStack(spacing: 10) {
                             ProductArt(listing: item.listing, cornerRadius: 8).frame(width: 36, height: 36)
-                            Text(item.listing.title).font(.subheadline).lineLimit(1)
+                            Text(item.listing.title).font(.subheadline)
                             Spacer()
                             Text("×\(item.line.quantity)").foregroundStyle(.secondary)
                             Text((item.listing.price * Double(item.line.quantity)).usd).font(.subheadline)
@@ -310,7 +320,7 @@ struct CheckoutView: View {
                     }
                     HStack(spacing: 6) {
                         Image(systemName: "truck.box.fill").foregroundStyle(Color.brand)
-                        Text("\(shipment.quote.service.rawValue) · \(shipment.quote.billablePounds) lb · Zone \(shipment.quote.zone)")
+                        Text("\(shipment.quote.service.rawValue) · \(shipment.quote.billablePounds) lb · distance zone \(shipment.quote.zone)")
                     }
                     .font(.caption)
                     Text(shipment.quote.arrivalText).font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
@@ -379,7 +389,7 @@ struct OrderConfirmationView: View {
             VStack(spacing: 8) {
                 Text("Order placed!")
                     .font(.system(.largeTitle, design: .serif).weight(.bold))
-                Text("Paid with \(payment.rawValue). We'll email your receipt and send tracking as soon as each seller ships.")
+                Text("Paid with \(payment.rawValue). Your receipt and tracking appear under Orders as each seller ships.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 30)

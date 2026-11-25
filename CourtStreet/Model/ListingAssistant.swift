@@ -80,8 +80,8 @@ enum ListingAssistant {
         let median = middle * condition.priceFactor
         let low = max(1, (median * 0.85).rounded())
         let high = max(low + 2, (median * 1.15).rounded())
-        // Sample marketplace history widens the comparable pool beyond live listings.
-        return (low, high, prices.count * 4 + 3)
+        // The count is the number of active same-category listings, the same ones the median uses.
+        return (low, high, prices.count)
     }
 
     private static func onDeviceDescription(title: String, category: Category, condition: Condition) async -> String? {

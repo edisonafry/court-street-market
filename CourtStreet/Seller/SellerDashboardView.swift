@@ -36,7 +36,9 @@ struct SellerDashboardView: View {
                             HStack(spacing: 5) {
                                 Text(seller.name).font(.title2.weight(.bold))
                                 if seller.verified {
-                                    Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.brand)
+                                    Image(systemName: "checkmark.seal.fill")
+                                        .foregroundStyle(Color.brand)
+                                        .accessibilityLabel("Verified seller")
                                 }
                             }
                             Text("\(seller.kind.title) · Overview for \(Date().formatted(.dateTime.month(.wide)))")
@@ -71,6 +73,8 @@ struct SellerDashboardView: View {
                         }
                         .chartYAxis(.hidden)
                         .frame(height: 160)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(weeklySummary(weekly))
                     }
                     .card()
 
@@ -112,6 +116,13 @@ struct SellerDashboardView: View {
         }
     }
 
+    /// VoiceOver summary of the weekly bars: each week's label and sales, then the total.
+    private func weeklySummary(_ weekly: [ChartPoint]) -> String {
+        let weeks = weekly.map { "\($0.label) \($0.value.usdWhole)" }.joined(separator: ", ")
+        let total = weekly.reduce(0) { $0 + $1.value }
+        return "Weekly sales: \(weeks). Total \(total.usdWhole)."
+    }
+
     private var attention: some View {
         let rejected = store.myListings.filter(\.status.isRejected).count
         let pending = store.myListings.filter(\.status.isPending).count
@@ -123,7 +134,7 @@ struct SellerDashboardView: View {
                 attentionRow("Return requests", count: store.returnRequests.count, symbol: "arrow.uturn.backward.circle", tint: .orange) { store.sellerTab = .orders }
                 Divider()
             }
-            attentionRow("Low-stock items", count: store.lowStock.count, symbol: "exclamationmark.triangle", tint: .orange) { store.sellerTab = .listings }
+            attentionRow("Low or sold-out items", count: store.lowStock.count, symbol: "exclamationmark.triangle", tint: .orange) { store.sellerTab = .listings }
             Divider()
             attentionRow("Listings needing changes", count: rejected, symbol: "xmark.octagon", tint: .red) { store.sellerTab = .listings }
             if pending > 0 {

@@ -85,7 +85,11 @@ struct SearchView: View {
                         } description: {
                             Text("Try a different search or reset your filters.")
                         } actions: {
-                            Button("Reset filters", action: reset)
+                            if activeFilterCount > 0 {
+                                Button("Reset filters", action: reset)
+                            } else if !query.isEmpty {
+                                Button("Clear search") { query = "" }
+                            }
                         }
                         .padding(.top, 30)
                     } else {
@@ -131,7 +135,7 @@ struct SearchView: View {
             }
         }
         .padding(.horizontal, 14)
-        .frame(height: 48)
+        .frame(minHeight: 48)
         .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
             .strokeBorder(focused ? Color.brand : Color.hairline.opacity(0.6), lineWidth: focused ? 1.5 : 1))
@@ -151,6 +155,10 @@ struct SearchView: View {
             }
         }
         .sensoryFeedback(.selection, trigger: category)
+    }
+
+    private var maxPriceText: String {
+        maxPrice >= 200 ? "Any price" : "Up to \(maxPrice.usdWhole)"
     }
 
     private var filterPanel: some View {
@@ -175,11 +183,13 @@ struct SearchView: View {
                 HStack {
                     Text("Price")
                     Spacer()
-                    Text(maxPrice >= 200 ? "Any price" : "Up to \(maxPrice.usdWhole)")
+                    Text(maxPriceText)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
                 Slider(value: $maxPrice, in: 10...200, step: 5)
+                    .accessibilityLabel("Maximum price")
+                    .accessibilityValue(maxPriceText)
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -200,7 +210,7 @@ struct SearchView: View {
 
             Toggle("In stock only", isOn: $inStockOnly)
 
-            Button("Apply filters · \(results.count) results") {
+            Button("Apply filters · \(results.count) \(results.count == 1 ? "result" : "results")") {
                 showFilters = false
                 focused = false
             }
@@ -232,7 +242,7 @@ struct SearchView: View {
 
     private var resultsHeader: some View {
         HStack {
-            Text("\(results.count) results")
+            Text("\(results.count) \(results.count == 1 ? "result" : "results")")
                 .font(.subheadline.weight(.semibold))
                 .contentTransition(.numericText())
             Spacer()

@@ -279,7 +279,8 @@ struct OrderDetailView: View {
     private func returnCard(_ order: Order) -> some View {
         let seller = store.seller(order.sellerID)
         let sellerName = seller?.name ?? "The seller"
-        if let request = order.returnRequest {
+        // A declined return with a reopen window shows the reason picker instead of the declined card.
+        if let request = order.returnRequest, !(startingReturn && order.canRequestReturn) {
             VStack(alignment: .leading, spacing: 8) {
                 switch request.status {
                 case .requested:
@@ -289,7 +290,7 @@ struct OrderDetailView: View {
                     Text("\(request.reason.rawValue). Waiting for \(sellerName) to respond.")
                         .font(.subheadline)
                     Text("You'll get \(order.refundAmount(for: request.reason).usd) back to your \(order.payment.rawValue). "
-                         + (request.reason.isProtected ? "Court Street emails you a free return label."
+                         + (request.reason.isProtected ? "A free return label is included."
                                                        : "You pay to send the item back."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -307,17 +308,27 @@ struct OrderDetailView: View {
                     Text("If the item arrived damaged, wrong, or not as described, purchase protection still covers you.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if order.canRequestReturn {
+                        Button("Request a protected return") {
+                            startingReturn = true
+                        }
+                        .buttonStyle(.secondary)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .card()
         } else if order.canRequestReturn {
-            let anyReason = seller?.kind.acceptsAnyReturn ?? false
+            // After a decline, the picker only offers protected reasons, so change of mind is never offered again.
+            let reopening = order.isDeclined
+            let anyReason = (seller?.kind.acceptsAnyReturn ?? false) && !reopening
             let reasons = ReturnReason.allCases.filter { $0.isProtected || anyReason }
             VStack(alignment: .leading, spacing: 12) {
                 if startingReturn {
-                    Text("Return or refund").font(.headline)
-                    Text(anyReason
+                    Text(reopening ? "Request a protected return" : "Return or refund").font(.headline)
+                    Text(reopening
+                         ? "Purchase protection covers items that arrived damaged, wrong, or not as described, until \(order.returnDeadline.shortDate)."
+                         : anyReason
                          ? "\(sellerName) takes returns for any reason until \(order.returnDeadline.shortDate)."
                          : "\(sellerName) is an individual seller, so returns are for items that arrived damaged, wrong, or not as described.")
                         .font(.caption)
@@ -350,7 +361,7 @@ struct OrderDetailView: View {
                             }
                             .font(.subheadline)
                             Text(reason.isProtected
-                                 ? "Full refund, including shipping. Court Street emails you a free return label."
+                                 ? "Full refund, including shipping. A free return label is included."
                                  : "Items and tax refunded. Original shipping isn't refunded, and you pay to send it back.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
