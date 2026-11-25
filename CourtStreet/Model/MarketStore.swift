@@ -366,7 +366,10 @@ final class MarketStore {
         let old = draft.editingID.flatMap { id in listings.first { $0.id == id } }
         // A paused (inactive) listing stays paused after an edit instead of going live.
         let wasPaused = old?.status == .inactive
-        let status: ListingStatus = flagged.map { .pendingReview(reason: "Possible prohibited item: “\($0)”") } ?? (wasPaused ? .inactive : .active)
+        // A listing the admin rejected goes back to review when the seller resubmits it.
+        let resubmitted = old?.status.isRejected == true
+        let status: ListingStatus = flagged.map { .pendingReview(reason: "Possible prohibited item: “\($0)”") }
+            ?? (resubmitted ? .pendingReview(reason: "Resubmitted after changes") : (wasPaused ? .inactive : .active))
         let listing = Listing(
             id: draft.editingID ?? UUID(),
             title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -387,8 +390,8 @@ final class MarketStore {
         } else {
             listings.insert(listing, at: 0)
         }
-        if flagged == nil { autoApprovedToday.listings += 1 }
-        return flagged == nil ? .published(listing) : .needsReview(listing, status.reason ?? "")
+        if !status.isPending { autoApprovedToday.listings += 1 }
+        return status.isPending ? .needsReview(listing, status.reason ?? "") : .published(listing)
     }
 
     func setActive(_ active: Bool, listingID: UUID) {
