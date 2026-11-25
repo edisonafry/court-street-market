@@ -370,7 +370,7 @@ struct OrderDetailView: View {
                     Button("Request return") {
                         if let reason = returnReason {
                             store.requestReturn(orderID: order.id, reason: reason, note: returnNote)
-                            store.showToast("Return requested. \(sellerName) has been notified", symbol: "arrow.uturn.backward.circle.fill")
+                            store.showToast("Return requested. \(sellerName) sees it under Orders.", symbol: "arrow.uturn.backward.circle.fill")
                         }
                         startingReturn = false
                         returnReason = nil
