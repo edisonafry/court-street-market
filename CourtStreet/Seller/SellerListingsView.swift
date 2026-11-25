@@ -158,7 +158,7 @@ private struct SellerListingCard: View {
                 Menu {
                     if listing.status == .active {
                         Button("Deactivate", systemImage: "pause.circle") { store.setActive(false, listingID: listing.id) }
-                    } else if listing.status == .inactive {
+                    } else if listing.status == .inactive && listing.stock > 0 {
                         Button("Reactivate", systemImage: "play.circle") { store.setActive(true, listingID: listing.id) }
                     }
                     Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
