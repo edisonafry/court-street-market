@@ -180,7 +180,7 @@ struct RatingLabel: View {
         }
         .font(.subheadline)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Rated \(rating.formatted(.number.precision(.fractionLength(1)))) out of 5, \(count) reviews")
+        .accessibilityLabel("Rated \(rating.formatted(.number.precision(.fractionLength(1)))) out of 5, \(count) \(count == 1 ? "review" : "reviews")")
     }
 }
 
