@@ -255,19 +255,29 @@ struct CheckoutView: View {
         .navigationTitle("Checkout")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            Button(action: placeOrder) {
-                if processing {
-                    HStack(spacing: 10) {
-                        ProgressView().tint(.white)
-                        Text("Processing payment…")
-                    }
-                } else {
-                    Label("Place order · \(store.cartTotal.usd)", systemImage: payment == .applePay ? "apple.logo" : "lock.fill")
+            VStack(spacing: 8) {
+                // Explains why the button is greyed out while the address editor is still open.
+                if editingAddress && store.shippingAddress.isComplete {
+                    Text("Tap Done to confirm your address before you place the order.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
                 }
+                Button(action: placeOrder) {
+                    if processing {
+                        HStack(spacing: 10) {
+                            ProgressView().tint(.white)
+                            Text("Processing payment…")
+                        }
+                    } else {
+                        Label("Place order · \(store.cartTotal.usd)", systemImage: payment == .applePay ? "apple.logo" : "lock.fill")
+                    }
+                }
+                .buttonStyle(PrimaryButtonStyle(tint: payment == .applePay ? .black : .brand))
+                // Disabled while processing so a double tap can't create a duplicate order or charge.
+                .disabled(processing || store.cartItems.isEmpty || editingAddress || !store.shippingAddress.isComplete)
             }
-            .buttonStyle(PrimaryButtonStyle(tint: payment == .applePay ? .black : .brand))
-            // Disabled while processing so a double tap can't create a duplicate order or charge.
-            .disabled(processing || store.cartItems.isEmpty || editingAddress || !store.shippingAddress.isComplete)
             .frame(maxWidth: Layout.readable)
             .padding(.horizontal)
             .padding(.vertical, 10)
