@@ -437,7 +437,7 @@ struct SellerOrderDetailView: View {
                 store.ship(order.id, carrier: carrier,
                            trackingNumber: method == .own ? tracking.trimmingCharacters(in: .whitespaces) : nil,
                            buyLabel: method == .label)
-                store.showToast(method == .label ? "Label purchased. Print it from your email" : "Tracking added. Buyer notified",
+                store.showToast(method == .label ? "Label purchased. Demo only: nothing is printed or emailed" : "Tracking added. Buyer notified",
                                 symbol: "shippingbox.fill")
             } label: {
                 Text(method == .label ? "Buy & print label · \(order.labelPrice(carrier).usd)" : "Mark as shipped")
