@@ -269,6 +269,8 @@ final class MarketStore {
     func requestReturn(orderID: UUID, reason: ReturnReason, note: String) {
         guard let i = orders.firstIndex(where: { $0.id == orderID }), orders[i].canRequestReturn else { return }
         if !reason.isProtected, seller(orders[i].sellerID)?.kind.acceptsAnyReturn != true { return }
+        // After a decline, only a purchase protection reason can be requested again.
+        if orders[i].isDeclined, !reason.isProtected { return }
         orders[i].returnRequest = ReturnRequest(reason: reason, note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                                                 requestedAt: Date())
     }

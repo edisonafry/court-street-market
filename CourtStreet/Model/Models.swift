@@ -464,7 +464,12 @@ struct Order: Identifiable, Equatable {
     /// so the window is counted as 21 days from the order (about a week in transit plus 14 days).
     var returnDeadline: Date { placedAt.addingTimeInterval(21 * 86_400) }
 
-    var canRequestReturn: Bool { status == .delivered && returnRequest == nil && Date() <= returnDeadline }
+    var isDeclined: Bool { if case .declined = returnRequest?.status { true } else { false } }
+
+    /// A declined change of mind can be followed by one protected return (see `requestReturn`), before the deadline.
+    var canRequestReturn: Bool {
+        status == .delivered && Date() <= returnDeadline && (returnRequest == nil || isDeclined)
+    }
 
     /// Protected reasons refund everything the buyer paid. A change of mind refunds the items
     /// and their tax; the original shipping isn't refunded and the buyer pays to send it back.
