@@ -454,8 +454,13 @@ struct ListingCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(listing.title), \(listing.price.usd)")
+        .accessibilityLabel("\(listing.title), \(listing.price.usd)\(isSaved ? ", saved" : "")")
+        .accessibilityAction(named: isSaved ? "Remove from saved" : "Save") {
+            store.toggleSaved(listing.id)
+        }
     }
+
+    private var isSaved: Bool { store.saved.contains(listing.id) }
 
     private var saveButton: some View {
         let saved = store.saved.contains(listing.id)
