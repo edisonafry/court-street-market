@@ -357,7 +357,7 @@ struct SellerOrderDetailView: View {
                         .textFieldStyle(.roundedBorder)
                     Button("Send decline") {
                         store.declineReturn(orderID: order.id, reason: declineReason)
-                        store.showToast("Return declined. Buyer notified", symbol: "xmark.circle.fill")
+                        store.showToast("Return declined. The buyer sees the reason under Orders.", symbol: "xmark.circle.fill")
                         decliningReturn = false
                         declineReason = ""
                     }
@@ -439,7 +439,7 @@ struct SellerOrderDetailView: View {
                 store.ship(order.id, carrier: carrier,
                            trackingNumber: method == .own ? tracking.trimmingCharacters(in: .whitespaces) : nil,
                            buyLabel: method == .label)
-                store.showToast(method == .label ? "Label purchased. Demo only: nothing is printed or emailed" : "Tracking added. Buyer notified",
+                store.showToast(method == .label ? "Label purchased. Demo only: nothing is printed or emailed" : "Tracking added. The buyer sees it under Orders.",
                                 symbol: "shippingbox.fill")
             } label: {
                 Text(method == .label ? "Buy & print label · \(order.labelPrice(carrier).usd)" : "Mark as shipped")

@@ -292,7 +292,7 @@ struct AdminApprovalsView: View {
                         }
                     }
 
-                    Text("Rejections require a reason. Sellers receive a notification with your decision.")
+                    Text("Rejections require a reason. Sellers see your decision and reason on their listing.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
@@ -310,7 +310,7 @@ struct AdminApprovalsView: View {
                     case .application(let a): store.decide(application: a.id, approve: false, reason: reason)
                     }
                     rejecting = nil
-                    store.showToast("Rejected. Seller notified", symbol: "xmark.circle.fill")
+                    store.showToast("Rejected. The seller sees the reason on their listing.", symbol: "xmark.circle.fill")
                 }
                 .presentationDetents([.medium])
             }

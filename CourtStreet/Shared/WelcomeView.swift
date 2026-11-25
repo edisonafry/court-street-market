@@ -106,7 +106,7 @@ struct WelcomeView: View {
         .alert("Check your email", isPresented: $resetSent) {
             Button("OK") {}
         } message: {
-            Text("We sent a password reset link to \(email).")
+            Text("Demo only: no email is sent. A real account would get a reset link at \(email).")
         }
     }
 
