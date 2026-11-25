@@ -256,6 +256,13 @@ struct ProductDetailView: View {
                 }
                 .transition(.opacity)
             }
+            if store.role != .buyer {
+                Text("Sign in as a buyer to add items to your cart.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+            }
             Button {
                 // addToCart tops the cart up to the stock limit, so say what was actually added.
                 let room = max(0, listing.stock - inCart)
