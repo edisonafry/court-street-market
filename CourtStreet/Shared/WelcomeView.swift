@@ -137,7 +137,8 @@ struct WelcomeView: View {
         .submitLabel(field == .email ? .next : .go)
         .onSubmit { if field == .email { focus = .password } else { signIn() } }
         .padding(.horizontal, 14)
-        .frame(height: 50)
+        .padding(.vertical, 14)
+        .frame(minHeight: 50)
         .background(Color(UIColor.systemBackground).opacity(0.85), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
