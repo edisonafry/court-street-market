@@ -18,6 +18,10 @@ struct CreateListingView: View {
     @State private var suggestion: ListingSuggestion?
     @State private var suggesting = false
     @State private var suggestionDismissed = false
+    /// Title and category the shown or applied suggestion was made for. Changing either resets the assistant.
+    @State private var suggestedFor: String?
+    /// Price the assistant filled in, so a new suggestion can replace it (but never a price the seller typed).
+    @State private var aiPrice: Double?
     @State private var resetCount = 0
     @FocusState private var focus: Field?
 
@@ -110,6 +114,15 @@ struct CreateListingView: View {
                     addPhotos(loaded)
                     photoItems = []
                 }
+            }
+            .onChange(of: suggestionKey) { _, key in
+                // A different title or category makes the old suggestion stale: clear it and offer a new one.
+                guard let made = suggestedFor, made != key else { return }
+                withAnimation(.smooth) {
+                    suggestion = nil
+                    suggestionDismissed = false
+                }
+                suggestedFor = nil
             }
             .onAppear {
                 loadEditing()
@@ -277,6 +290,10 @@ struct CreateListingView: View {
         .card()
     }
 
+    private var suggestionKey: String {
+        draft.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() + "|" + (draft.category?.rawValue ?? "")
+    }
+
     private var aiReady: Bool { !draft.title.trimmingCharacters(in: .whitespaces).isEmpty && draft.category != nil }
 
     @ViewBuilder
@@ -333,6 +350,7 @@ struct CreateListingView: View {
                             Button {
                                 self.suggestion = nil
                                 suggestionDismissed = true
+                                suggestedFor = suggestionKey
                             } label: {
                                 Text("Ignore").frame(minHeight: 44)
                             }
@@ -532,6 +550,7 @@ struct CreateListingView: View {
             suggesting = false
             guard form == resetCount, title == draft.title else { return }
             suggestion = s
+            suggestedFor = suggestionKey
         }
     }
 
@@ -539,9 +558,10 @@ struct CreateListingView: View {
         draft.details = s.description
         draft.aiAssisted = true
         // Without comparables there is no midpoint, so the price field stays empty for the seller.
-        if draft.price == nil, let mid = s.midpoint {
+        if let mid = s.midpoint, draft.price == nil || draft.price == aiPrice {
             draft.price = mid
             priceText = String(format: "%.2f", mid)
+            aiPrice = mid
         }
         suggestion = nil
         suggestionDismissed = true
@@ -597,6 +617,7 @@ struct CreateListingView: View {
         draft = ListingDraft(listing: editing)
         priceText = String(format: "%.2f", editing.price)
         suggestionDismissed = true
+        suggestedFor = suggestionKey
     }
 
     private func reset() {
@@ -606,6 +627,8 @@ struct CreateListingView: View {
         attemptedSubmit = false
         suggestion = nil
         suggestionDismissed = false
+        suggestedFor = nil
+        aiPrice = nil
         resetCount += 1
     }
 }
