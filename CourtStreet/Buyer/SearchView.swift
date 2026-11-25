@@ -153,6 +153,10 @@ struct SearchView: View {
         .sensoryFeedback(.selection, trigger: category)
     }
 
+    private var maxPriceText: String {
+        maxPrice >= 200 ? "Any price" : "Up to \(maxPrice.usdWhole)"
+    }
+
     private var filterPanel: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
@@ -175,11 +179,13 @@ struct SearchView: View {
                 HStack {
                     Text("Price")
                     Spacer()
-                    Text(maxPrice >= 200 ? "Any price" : "Up to \(maxPrice.usdWhole)")
+                    Text(maxPriceText)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
                 Slider(value: $maxPrice, in: 10...200, step: 5)
+                    .accessibilityLabel("Maximum price")
+                    .accessibilityValue(maxPriceText)
             }
 
             VStack(alignment: .leading, spacing: 8) {
