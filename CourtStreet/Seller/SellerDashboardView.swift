@@ -73,6 +73,8 @@ struct SellerDashboardView: View {
                         }
                         .chartYAxis(.hidden)
                         .frame(height: 160)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(weeklySummary(weekly))
                     }
                     .card()
 
@@ -112,6 +114,13 @@ struct SellerDashboardView: View {
                 .background(.bar)
             }
         }
+    }
+
+    /// VoiceOver summary of the weekly bars: each week's label and sales, then the total.
+    private func weeklySummary(_ weekly: [ChartPoint]) -> String {
+        let weeks = weekly.map { "\($0.label) \($0.value.usdWhole)" }.joined(separator: ", ")
+        let total = weekly.reduce(0) { $0 + $1.value }
+        return "Weekly sales: \(weeks). Total \(total.usdWhole)."
     }
 
     private var attention: some View {
