@@ -290,7 +290,7 @@ struct OrderDetailView: View {
                     Text("\(request.reason.rawValue). Waiting for \(sellerName) to respond.")
                         .font(.subheadline)
                     Text("You'll get \(order.refundAmount(for: request.reason).usd) back to your \(order.payment.rawValue). "
-                         + (request.reason.isProtected ? "Court Street emails you a free return label."
+                         + (request.reason.isProtected ? "A free return label is included."
                                                        : "You pay to send the item back."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -361,7 +361,7 @@ struct OrderDetailView: View {
                             }
                             .font(.subheadline)
                             Text(reason.isProtected
-                                 ? "Full refund, including shipping. Court Street emails you a free return label."
+                                 ? "Full refund, including shipping. A free return label is included."
                                  : "Items and tax refunded. Original shipping isn't refunded, and you pay to send it back.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)

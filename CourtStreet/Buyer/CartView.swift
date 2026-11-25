@@ -379,7 +379,7 @@ struct OrderConfirmationView: View {
             VStack(spacing: 8) {
                 Text("Order placed!")
                     .font(.system(.largeTitle, design: .serif).weight(.bold))
-                Text("Paid with \(payment.rawValue). We'll email your receipt and send tracking as soon as each seller ships.")
+                Text("Paid with \(payment.rawValue). Your receipt and tracking appear under Orders as each seller ships.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 30)
