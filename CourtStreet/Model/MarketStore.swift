@@ -238,7 +238,9 @@ final class MarketStore {
     }
 
     func submitReview(orderID: UUID, stars: Int, comment: String) {
-        guard let i = orders.firstIndex(where: { $0.id == orderID }) else { return }
+        // Only a delivered order that has no review yet can be rated, so a double tap can't count twice.
+        guard let i = orders.firstIndex(where: { $0.id == orderID }),
+              orders[i].status == .delivered, orders[i].review == nil else { return }
         let review = Review(author: firstName, stars: stars, comment: comment, date: Date())
         orders[i].review = review
         let sellerID = orders[i].sellerID
