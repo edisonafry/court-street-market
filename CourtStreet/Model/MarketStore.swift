@@ -325,13 +325,16 @@ final class MarketStore {
         return (gross, 22 + live.count, payout)
     }
 
-    /// Subtotal of non-refunded orders placed this session in the last 30 days.
+    /// Non-refunded orders placed this session in the last 30 days.
     /// Orders seeded at launch are left out, so the admin sample numbers stay the same.
-    var sessionSales30Days: Double {
+    var sessionOrders30Days: [Order] {
         let cutoff = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? .distantPast
-        return orders
-            .filter { !launchOrderIDs.contains($0.id) && !$0.isRefunded && $0.placedAt >= cutoff }
-            .reduce(0) { $0 + $1.subtotal }
+        return orders.filter { !launchOrderIDs.contains($0.id) && !$0.isRefunded && $0.placedAt >= cutoff }
+    }
+
+    /// Subtotal of non-refunded orders placed this session in the last 30 days.
+    var sessionSales30Days: Double {
+        sessionOrders30Days.reduce(0) { $0 + $1.subtotal }
     }
 
     /// Sales per week for the last four weeks, oldest first, ending with the current week.

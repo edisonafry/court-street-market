@@ -30,18 +30,43 @@ struct AdminOverviewView: View {
     ]
     private struct CategorySales: Identifiable {
         let category: Category
-        let sales: Double
+        var sales: Double
         var id: Category { category }
     }
-    private let topCategories = [
+    private let sampleCategorySales = [
         CategorySales(category: .apparel, sales: 9_840), CategorySales(category: .books, sales: 8_210),
         CategorySales(category: .electronics, sales: 7_630), CategorySales(category: .furniture, sales: 5_120),
         CategorySales(category: .bags, sales: 4_480), CategorySales(category: .art, sales: 3_010),
     ]
-    private let sellerSales: [String: Double] = [
+    private let sampleSellerSales: [String: Double] = [
         "Mill Street Books": 6_420, "Northline Goods": 4_980, "Uptown Threads": 4_310,
         "Ridge Cycle Co.": 3_660, "Kiln & Co. Ceramics": 2_140,
     ]
+
+    /// Sample categories plus this session's line subtotals, largest first.
+    private var topCategories: [CategorySales] {
+        var rows = sampleCategorySales
+        for order in store.sessionOrders30Days {
+            for line in order.lines {
+                if let i = rows.firstIndex(where: { $0.category == line.category }) {
+                    rows[i].sales += line.total
+                } else {
+                    rows.append(CategorySales(category: line.category, sales: line.total))
+                }
+            }
+        }
+        return rows.sorted { $0.sales > $1.sales }
+    }
+
+    /// Sample sellers plus this session's order subtotals, keyed by seller name.
+    private var sellerSales: [String: Double] {
+        var totals = sampleSellerSales
+        for order in store.sessionOrders30Days {
+            guard let name = store.sellers.first(where: { $0.id == order.sellerID })?.name else { continue }
+            totals[name, default: 0] += order.subtotal
+        }
+        return totals
+    }
 
     var body: some View {
         // Orders placed this session add to the sample numbers; the newest week gets the same amount.
