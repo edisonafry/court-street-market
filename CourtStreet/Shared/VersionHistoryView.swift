@@ -12,6 +12,15 @@ enum VersionHistory {
     }
 
     static let releases: [Release] = [
+        Release(version: "1.9", date: "Nov 24", changes: [
+            "Listing assistant resets when the title or category changes",
+            "Admin sales tiles, top categories, and top sellers count orders placed during the demo (refunds excluded)",
+            "Reviewing an order updates the listing's star rating, not just the seller's",
+            "Business sellers can set stock on inactive listings",
+            "AI price suggestion uses the true middle price for an even number of similar items",
+            "Clearer suspend and deactivate dialog",
+            "Accessibility: bigger tap areas on search clear, sort menu, and View cart; checkout ZIP field grows with large text",
+        ]),
         Release(version: "1.8", date: "Nov 24", changes: [
             "Real product photos on sample listings (openly licensed, credited in docs/photo-credits.md)",
             "Listings can have up to 6 photos; the first is the cover",
