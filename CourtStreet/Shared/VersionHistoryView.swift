@@ -12,6 +12,9 @@ enum VersionHistory {
     }
 
     static let releases: [Release] = [
+        Release(version: "2.3", date: "Nov 30", changes: [
+            "Project documentation cleanup; no changes to the app",
+        ]),
         Release(version: "2.2.1", date: "Nov 30", changes: [
             "Project documentation cleanup; no changes to the app",
         ]),
