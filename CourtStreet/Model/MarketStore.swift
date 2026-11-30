@@ -14,6 +14,8 @@ struct Toast: Equatable, Identifiable {
 @Observable
 final class MarketStore {
     static let serviceFeeRate = 0.08
+    /// Longest review comment or return note a buyer can submit.
+    static let maxNoteLength = 500
 
     // Session
     var isSignedIn = false
@@ -37,6 +39,9 @@ final class MarketStore {
     var orders: [Order]
     /// IDs of the orders seeded at launch, so admin sales reports can count only orders placed this session.
     private let launchOrderIDs: Set<UUID>
+    /// Orders that belong to the signed-in buyer: the demo buyer's sample history plus orders placed this session.
+    /// Matching on the buyer's name instead would let someone register as "Alex Morgan" and read Alex's orders and address.
+    private var myOrderIDs: Set<UUID>
     var cart: [CartLine] = []
     var saved: Set<UUID> = []
     /// Most recent first, no duplicates, capped at 8. In memory only, so it resets on launch.
@@ -54,6 +59,7 @@ final class MarketStore {
         reviews = data.reviews
         orders = data.orders
         launchOrderIDs = Set(data.orders.map(\.id))
+        myOrderIDs = Set(data.orders.filter { $0.buyerName == SampleData.buyerAddress.name }.map(\.id))
         applications = data.applications
         accounts = data.accounts
         currentSellerID = data.currentSellerID
@@ -81,6 +87,20 @@ final class MarketStore {
         }
     }
     #endif
+
+    /// Admin status of an account, looked up by email (case-insensitive). Unknown emails count as active.
+    func accountStatus(email: String) -> AccountStatus {
+        let key = email.trimmingCharacters(in: .whitespaces).lowercased()
+        return accounts.first { $0.email.lowercased() == key }?.status ?? .active
+    }
+
+    func emailInUse(_ email: String) -> Bool {
+        let key = email.trimmingCharacters(in: .whitespaces).lowercased()
+        return accounts.contains { $0.email.lowercased() == key }
+    }
+
+    /// A suspended or deactivated buyer can browse but can't check out.
+    var buyerCanPurchase: Bool { accountStatus(email: buyerEmail) == .active }
 
     var firstName: String { buyerName.split(separator: " ").first.map(String.init) ?? buyerName }
 
@@ -160,6 +180,8 @@ final class MarketStore {
     /// Returns false when stock capped the amount, so the caller can tell the buyer how many are left.
     @discardableResult
     func addToCart(_ listing: Listing, quantity: Int = 1) -> Bool {
+        // Use the store's current copy: the caller's may be stale (stock or status changed since the page opened).
+        guard quantity > 0, let listing = self.listing(listing.id), listing.isPurchasable else { return false }
         let current = cart.first { $0.listingID == listing.id }?.quantity ?? 0
         let newQuantity = min(listing.stock, current + quantity)
         if let i = cart.firstIndex(where: { $0.listingID == listing.id }) {
@@ -191,6 +213,8 @@ final class MarketStore {
 
     /// Splits the unified checkout into one order per seller and decrements inventory.
     func placeOrder(payment: PaymentMethod) -> [Order] {
+        // The checkout button checks these too; checking here as well means no other path can skip them.
+        guard isSignedIn, role == .buyer, buyerCanPurchase, shippingAddress.isComplete else { return [] }
         var placed: [Order] = []
         for shipment in cartShipments {
             let items = shipment.items
@@ -218,13 +242,14 @@ final class MarketStore {
             }
         }
         orders.insert(contentsOf: placed, at: 0)
+        myOrderIDs.formUnion(placed.map(\.id))
         cart.removeAll()
         return placed
     }
 
     /// The sample order history belongs to the demo buyer even if a new buyer account is registered mid-demo.
     var buyerOrders: [Order] {
-        orders.filter { $0.buyerName == buyerName || $0.buyerName == SampleData.buyerAddress.name }
+        orders.filter { myOrderIDs.contains($0.id) }
             .sorted { $0.placedAt > $1.placedAt }
     }
 
@@ -241,6 +266,8 @@ final class MarketStore {
         // Only a delivered order that has no review yet can be rated, so a double tap can't count twice.
         guard let i = orders.firstIndex(where: { $0.id == orderID }),
               orders[i].status == .delivered, orders[i].review == nil else { return }
+        let stars = min(5, max(1, stars))
+        let comment = String(comment.trimmingCharacters(in: .whitespacesAndNewlines).prefix(MarketStore.maxNoteLength))
         let review = Review(author: firstName, stars: stars, comment: comment, date: Date())
         orders[i].review = review
         let sellerID = orders[i].sellerID
@@ -273,7 +300,8 @@ final class MarketStore {
         if !reason.isProtected, seller(orders[i].sellerID)?.kind.acceptsAnyReturn != true { return }
         // After a decline, only a purchase protection reason can be requested again.
         if orders[i].isDeclined, !reason.isProtected { return }
-        orders[i].returnRequest = ReturnRequest(reason: reason, note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+        let note = String(note.trimmingCharacters(in: .whitespacesAndNewlines).prefix(MarketStore.maxNoteLength))
+        orders[i].returnRequest = ReturnRequest(reason: reason, note: note,
                                                 requestedAt: Date())
     }
 

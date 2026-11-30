@@ -322,7 +322,7 @@ How the prototype maps it:
 A suggested 12–15 minute path through the app, following the course's guidance to tie screens to requirements:
 
 1. **Welcome (≈1 min):** show registration errors, then continue as **Buyer**.
-2. **Buyer flow (≈4 min):** Home → a featured collection → product (Shipping tab shows the estimate to your ZIP) → Add to cart → Checkout. In checkout, switch **Standard → Express** and edit the address (for example, change the state to Oregon) to show shipping and tax recalculating live. Pay with Apple Pay → confirmation → Track order → rate a delivered order. Point out "Buyer fees $0.00" and the carrier link. Then open CS-1033 (from an individual seller) → **Return or refund** to show that only damaged, wrong, or not-as-described items qualify, versus CS-1038 (a small business), which also offers "Changed my mind".
+2. **Buyer flow (≈4 min):** Home → a featured collection → product (Shipping tab shows the estimate to your ZIP) → Add to cart → Checkout. In checkout, switch **Standard → Express** and edit the address (for example, change the state to Oregon and the ZIP to 97214; the ZIP has to match the state) to show shipping and tax recalculating live. Pay with Apple Pay → confirmation → Track order → rate a delivered order. Point out "Buyer fees $0.00" and the carrier link. Then open CS-1033 (from an individual seller) → **Return or refund** to show that only damaged, wrong, or not-as-described items qualify, versus CS-1038 (a small business), which also offers "Changed my mind".
 3. **Seller flow (≈4 min):** switch to **Seller** in Account. Overview → Sell. Submit an empty form to show blocking. Add a photo, title, and category, then use the **Listing assistant** and accept it. Submit to show automatic approval. Then list something that trips the policy check (for example, "Vintage beer sign") to show it going to admin review. Point out the fee and "You earn" box. Orders → **Returns** → CS-1029: refund the buyer and show the payout reversing. Account → **Compare seller types** to explain individual versus small-business sellers.
 4. **Admin flow (≈3 min):** switch to **Admin**. Overview: actual results versus the *Deferred · V2* AI card. Approvals: reject the flagged listing with a reason, then approve a seller application. Accounts: suspend an account.
 5. **Wrap-up (≈1 min):** Account → **Version 1 scope** screen, and changes made from feedback.
@@ -388,7 +388,9 @@ Apps signed with a free account stop opening after 7 days; press ⌘R again to r
 - No MFA, buyer–seller messaging, or review moderation
 - Sample listing photos are openly licensed images from Openverse (credits in [docs/photo-credits.md](docs/photo-credits.md)); a few sample listings without a good match still show category art
 - Returns and refunds are simulated: no return label is created and no money moves. The return window is counted as 21 days from the order, because orders don't store a delivery date
-- Sign-in checks format only; any valid-looking email and password signs in as the sample buyer
+- Sign-in checks format only; any valid-looking email and password signs in as the sample buyer, except an account an admin suspended or deactivated. Registering with an email that already has an account is refused
+- The "Demo: continue as" buttons and the buyer's "Demo: move to …" order button skip sign-in and tracking for the presentation; a real build would remove them
+- Buyers can choose a purchase protection reason (damaged, wrong, not as described) without proof; a real build would ask for photos before refunding
 - Shipping rates and tax are estimates from built-in tables, not live carrier or tax-service quotes; shipping isn't taxed in any state
 - Delivery dates ignore holidays
 - Sample tracking numbers don't match real packages

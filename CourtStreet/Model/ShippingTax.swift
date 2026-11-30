@@ -20,8 +20,12 @@ struct PostalAddress: Equatable {
     var formatted: String { "\(name)\n\(street)\n\(city), \(state) \(zip)" }
     var cityLine: String { "\(city), \(state) \(zip)" }
 
-    var zipIsValid: Bool { zip.count == 5 && zip.allSatisfy(\.isNumber) }
+    /// ASCII digits only: `isNumber` would also accept characters like "½" or Arabic-Indic digits.
+    var zipIsValid: Bool { zip.count == 5 && zip.allSatisfy { $0.isASCII && $0.isNumber } }
     var stateIsValid: Bool { USState.byCode[state] != nil }
+    /// The ZIP must belong to the chosen state. Otherwise a buyer could pick a no-tax state
+    /// (or a ZIP next to the seller) and pay less tax or shipping than they owe.
+    var zipMatchesState: Bool { USState.zipMatches(zip, state: state) }
 
     var problems: [String] {
         var issues: [String] = []
@@ -30,6 +34,9 @@ struct PostalAddress: Equatable {
         if city.trimmingCharacters(in: .whitespaces).isEmpty { issues.append("Add a city") }
         if !stateIsValid { issues.append("Choose a state") }
         if !zipIsValid { issues.append("ZIP code must be 5 digits") }
+        else if stateIsValid, !zipMatchesState {
+            issues.append("ZIP \(zip) isn't in \(USState.byCode[state]?.name ?? state)")
+        }
         return issues
     }
     var isComplete: Bool { problems.isEmpty }
@@ -99,6 +106,28 @@ struct USState: Identifiable {
     ]
 
     static let byCode: [String: USState] = Dictionary(uniqueKeysWithValues: all.map { ($0.code, $0) })
+
+    /// USPS ZIP prefixes (first three digits) for each state.
+    static let zipPrefixes: [String: [ClosedRange<Int>]] = [
+        "MA": [10...27, 55...55], "RI": [28...29], "NH": [30...38], "ME": [39...49],
+        "VT": [50...54, 56...59], "CT": [60...69], "NJ": [70...89], "NY": [5...5, 100...149],
+        "PA": [150...196], "DE": [197...199], "DC": [200...200, 202...205, 569...569],
+        "VA": [201...201, 220...246], "MD": [206...219], "WV": [247...268], "NC": [270...289],
+        "SC": [290...299], "GA": [300...319, 398...399], "FL": [320...349], "AL": [350...369],
+        "TN": [370...385], "MS": [386...397], "KY": [400...427], "OH": [430...459],
+        "IN": [460...479], "MI": [480...499], "IA": [500...528], "WI": [530...549],
+        "MN": [550...567], "SD": [570...577], "ND": [580...588], "MT": [590...599],
+        "IL": [600...629], "MO": [630...658], "KS": [660...679], "NE": [680...693],
+        "LA": [700...714], "AR": [716...729], "OK": [730...749], "TX": [750...799, 885...885],
+        "CO": [800...816], "WY": [820...831], "ID": [832...838], "UT": [840...847],
+        "AZ": [850...865], "NM": [870...884], "NV": [889...898], "CA": [900...961],
+        "HI": [967...968], "OR": [970...979], "WA": [980...994], "AK": [995...999],
+    ]
+
+    static func zipMatches(_ zip: String, state: String) -> Bool {
+        guard let prefix = Int(zip.prefix(3)), let ranges = zipPrefixes[state] else { return false }
+        return ranges.contains { $0.contains(prefix) }
+    }
 }
 
 enum SalesTax {

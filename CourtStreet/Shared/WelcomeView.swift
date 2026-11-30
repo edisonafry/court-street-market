@@ -147,6 +147,14 @@ struct WelcomeView: View {
         if email.trimmingCharacters(in: .whitespaces).isEmpty { problems.append("Email is required") }
         else if !email.contains("@") || !email.contains(".") { problems.append("Email must be a valid address") }
         if password.isEmpty { problems.append("Password is required") }
+        // An admin-suspended or deactivated account can't sign in.
+        if problems.isEmpty {
+            switch store.accountStatus(email: email) {
+            case .active: break
+            case .suspended: problems.append("This account is suspended. Contact support to restore it.")
+            case .deactivated: problems.append("This account has been deactivated.")
+            }
+        }
         errors = problems
         guard problems.isEmpty else { return }
         focus = nil
@@ -274,6 +282,8 @@ struct RegisterView: View {
         if name.trimmingCharacters(in: .whitespaces).isEmpty { e["name"] = "Full name is required" }
         if email.trimmingCharacters(in: .whitespaces).isEmpty { e["email"] = "Email is required" }
         else if !email.contains("@") || !email.contains(".") { e["email"] = "Enter a valid email address" }
+        // Registering with someone else's email would take over their account.
+        else if store.emailInUse(email) { e["email"] = "An account with this email already exists. Sign in instead." }
         if password.count < 8 { e["password"] = "Password must be at least 8 characters" }
         if type == .business && businessName.trimmingCharacters(in: .whitespaces).isEmpty {
             e["business"] = "Business name is required"
@@ -284,6 +294,8 @@ struct RegisterView: View {
         if type == .buyer {
             store.buyerName = name
             store.buyerEmail = email
+            // Listed in Admin → Accounts so the new buyer can be reviewed or suspended like any other.
+            store.accounts.insert(UserAccount(name: name, email: email, type: "Buyer", joined: Date(), orders: 0, reports: 0), at: 0)
         } else {
             store.currentSellerKind = type == .business ? .business : .individual
         }

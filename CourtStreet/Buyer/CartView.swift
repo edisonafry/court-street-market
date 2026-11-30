@@ -257,7 +257,13 @@ struct CheckoutView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
                 // Explains why the button is greyed out while the address editor is still open.
-                if editingAddress && store.shippingAddress.isComplete {
+                if !store.buyerCanPurchase {
+                    Label("Your account is \(store.accountStatus(email: store.buyerEmail).rawValue.lowercased()), so you can't place orders.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .frame(maxWidth: .infinity)
+                } else if editingAddress && store.shippingAddress.isComplete {
                     Text("Tap Done to confirm your address before you place the order.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -276,7 +282,8 @@ struct CheckoutView: View {
                 }
                 .buttonStyle(PrimaryButtonStyle(tint: payment == .applePay ? .black : .brand))
                 // Disabled while processing so a double tap can't create a duplicate order or charge.
-                .disabled(processing || store.cartItems.isEmpty || editingAddress || !store.shippingAddress.isComplete)
+                .disabled(processing || store.cartItems.isEmpty || editingAddress || !store.shippingAddress.isComplete
+                          || !store.buyerCanPurchase)
             }
             .frame(maxWidth: Layout.readable)
             .padding(.horizontal)
@@ -464,7 +471,7 @@ struct AddressForm: View {
                     .textContentType(.postalCode)
                     .frame(minWidth: 110)
                     .onChange(of: address.zip) { _, new in
-                        let digits = String(new.filter(\.isNumber).prefix(5))
+                        let digits = String(new.filter { $0.isASCII && $0.isNumber }.prefix(5))
                         if digits != new { address.zip = digits }
                     }
             }

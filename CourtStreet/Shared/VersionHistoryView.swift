@@ -12,6 +12,14 @@ enum VersionHistory {
     }
 
     static let releases: [Release] = [
+        Release(version: "2.2", date: "Nov 30", changes: [
+            "Buyer security pass: the shipping ZIP must match the state, so a buyer can't pick a no-tax state or a cheaper shipping zone",
+            "Orders belong to the account that placed them; registering under another buyer's name no longer shows their orders and address",
+            "Suspended or deactivated accounts can't sign in or place orders; registering with an existing account's email is refused",
+            "New buyer accounts appear in Admin → Accounts",
+            "Checkout re-checks the address, role, and account before placing an order; sold-out items can't be added to the cart",
+            "Review stars are kept between 1 and 5; review comments and return notes are capped at 500 characters",
+        ]),
         Release(version: "2.1", date: "Nov 25", changes: [
             "Editing a listing keeps its state: paused stays paused, in-review stays in review, and a resubmitted rejected listing goes back to admin review",
             "Paused listings say \"Not available right now\" instead of \"Sold out\"; Reactivate is hidden when there's no stock",
