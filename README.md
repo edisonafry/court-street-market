@@ -84,9 +84,9 @@ Questions about grading, deadlines, or the assignment go to Professor Scavo thro
 
 | Stage | Date | Deliverable | Status |
 |---|---|---|---|
-| PA1 · Discovery | October 6, 2026 | Requirements memo (70 pts) | Submitted. Scored 64/70. |
-| PA2 · Requirements & processes | October 13, 2026 | PowerPoint presentation (150 pts) | Submitted 2:25 PM. No grade posted at the time of writing. |
-| PA3 · Design checkpoint | November 17, 2026 | Design review deck, 3–5 screens (100 pts) | Submitted 2:22 PM. No grade posted at the time of writing. |
+| PA1 · Discovery | October 6, 2026 | Requirements memo (70 pts) | Submitted |
+| PA2 · Requirements & processes | October 13, 2026 | PowerPoint presentation (150 pts) | Submitted |
+| PA3 · Design checkpoint | November 17, 2026 | Design review deck, 3–5 screens (100 pts) | Submitted |
 | Prototype | November 19–20, 2026 | This SwiftUI app | Built and tested in the iOS Simulator. |
 | **PA4 · Final demonstration** | **December 1, 2026** | Upload due 2:00 PM. Team 3 presents at **2:50 PM** on Microsoft Teams (200 pts). | Upcoming |
 
@@ -239,9 +239,7 @@ Added in the prototype: light and dark mode, full-bleed product images, zoom tra
 
 ## Feedback received and changes made
 
-**PA1 scores (64/70):** Executive overview 10/10 · Functional requirements 19/20 · Non-functional requirements 9/10 · Assumptions & constraints 9/10 · MVP definition 7/10 · Open questions 10/10
-
-**What Professor Scavo said about PA1:** He credited the team for separating individual and business sellers, identifying automated approvals, and considering mobile use and shipping, and for asking good follow-up questions. The biggest deduction was the MVP: the memo listed AI descriptions and pricing as requirements but left their Version 1 status unclear. Stakeholder Dan wanted listing assistance, so deferring it would need a reason and stakeholder sign-off. He also distinguished regular sales reports from AI interpretation of those reports.
+**Feedback on PA1:** the team was credited for separating individual and business sellers, identifying automated approvals, and considering mobile use and shipping, and for asking good follow-up questions. The main thing to clarify was the MVP: the memo listed AI descriptions and pricing as requirements but left their Version 1 status unclear. Stakeholder Dan wanted listing assistance, so deferring it would need a reason and stakeholder sign-off. He also distinguished regular sales reports from AI interpretation of those reports.
 
 | Feedback | Change | Where it shows |
 |---|---|---|

@@ -12,6 +12,9 @@ enum VersionHistory {
     }
 
     static let releases: [Release] = [
+        Release(version: "2.2.1", date: "Nov 30", changes: [
+            "Project documentation cleanup; no changes to the app",
+        ]),
         Release(version: "2.2", date: "Nov 30", changes: [
             "Buyer security pass: the shipping ZIP must match the state, so a buyer can't pick a no-tax state or a cheaper shipping zone",
             "Orders belong to the account that placed them; registering under another buyer's name no longer shows their orders and address",
